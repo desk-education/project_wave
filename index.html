@@ -1,0 +1,3109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Reverse-Vending Water Dispenser v1.5 — Engineering Portal</title>
+  <style>
+    :root {
+      --bg-primary: #0b1120;
+      --bg-secondary: #111827;
+      --bg-card: #1e293b;
+      --bg-card-hover: #263349;
+      --border-color: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-cyan: #06b6d4;
+      --accent-blue: #3b82f6;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --accent-purple: #a855f7;
+      --lcd-bg: #1a3c28;
+      --lcd-glow: #4ade80;
+      --font-sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --font-mono: 'Fira Code', 'Cascadia Code', Consolas, 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ================= NAVIGATION ================= */
+    header.top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 0.85rem 2rem;
+    }
+
+    .nav-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      color: #0b1120;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .nav-links a:hover {
+      background: var(--bg-card);
+      color: var(--accent-cyan);
+    }
+
+    /* ================= HERO BANNER ================= */
+    .hero {
+      background: radial-gradient(circle at top right, rgba(6, 182, 212, 0.16), transparent 50%),
+                  radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.14), transparent 50%),
+                  var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      padding: 3rem 2rem;
+    }
+
+    .hero-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .hero-tag {
+      display: inline-block;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      color: var(--accent-cyan);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+    }
+
+    .hero h2 {
+      font-size: 2.25rem;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      font-weight: 800;
+    }
+
+    .hero p {
+      color: var(--text-secondary);
+      font-size: 1.02rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+    }
+
+    .metric-card .val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+    }
+
+    .metric-card .lbl {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    /* ================= LAYOUT & SECTIONS ================= */
+    main {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3rem;
+    }
+
+    section.panel {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .section-header h3 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .section-header p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      max-width: 850px;
+      margin-top: 0.35rem;
+    }
+
+    /* ================= BUTTONS & CONTROLS ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-cyan);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      color: #0b1120;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.92;
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--accent-emerald);
+      color: #6ee7b7;
+    }
+
+    .btn-emerald:hover {
+      background: rgba(16, 185, 129, 0.3);
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: var(--accent-amber);
+      color: #fcd34d;
+    }
+
+    .btn-amber:hover {
+      background: rgba(245, 158, 11, 0.3);
+    }
+
+    .btn-rose {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: var(--accent-rose);
+      color: #fda4af;
+    }
+
+    .btn-rose:hover {
+      background: rgba(244, 63, 94, 0.3);
+    }
+
+    /* ================= SIMULATOR & PIEZO TESTER ================= */
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.75rem;
+    }
+
+    .lcd-bezel {
+      background: #090d16;
+      border: 4px solid #334155;
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.85);
+    }
+
+    .lcd-screen {
+      background: var(--lcd-bg);
+      border: 2px solid #0f291a;
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      font-family: var(--font-mono);
+      font-size: 1.1rem;
+      line-height: 1.55;
+      color: var(--lcd-glow);
+      text-shadow: 0 0 8px rgba(74, 222, 128, 0.55);
+      letter-spacing: 0.06em;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    .sim-controls-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1.15rem;
+      margin-top: 1rem;
+    }
+
+    .sim-controls-box h4 {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-cyan);
+      margin-bottom: 0.75rem;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .led-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      padding: 0.75rem;
+      background: rgba(11, 17, 32, 0.6);
+      border-radius: 8px;
+      margin-top: 0.75rem;
+    }
+
+    .led-indicator {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.82rem;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+    }
+
+    .led-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #334155;
+      border: 1px solid #475569;
+      transition: all 0.2s ease;
+    }
+
+    .led-dot.on-blue {
+      background: #38bdf8;
+      box-shadow: 0 0 12px #38bdf8;
+    }
+
+    .led-dot.on-green {
+      background: #22c55e;
+      box-shadow: 0 0 12px #22c55e;
+    }
+
+    .led-dot.on-red {
+      background: #ef4444;
+      box-shadow: 0 0 12px #ef4444;
+    }
+
+    .status-telemetry {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .tele-item {
+      background: rgba(11, 17, 32, 0.65);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.84rem;
+    }
+
+    .tele-item span {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+    }
+
+    .tele-item strong {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      font-size: 0.95rem;
+    }
+
+    .sound-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.55rem;
+    }
+
+    .sound-btn {
+      text-align: left;
+      justify-content: flex-start;
+      padding: 0.6rem 0.8rem;
+      font-size: 0.82rem;
+    }
+
+    .sound-btn small {
+      display: block;
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-family: var(--font-mono);
+    }
+
+    /* ================= DIAGRAMS (SCHEMATIC & PICTORIAL) ================= */
+    .diagram-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .svg-wrapper {
+      background: #090e1a;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1rem;
+      overflow-x: auto;
+    }
+
+    .svg-wrapper svg {
+      width: 100%;
+      min-width: 980px;
+      height: auto;
+      display: block;
+    }
+
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      margin-top: 1rem;
+      padding: 0.85rem 1rem;
+      background: var(--bg-card);
+      border-radius: 8px;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .legend-swatch {
+      width: 18px;
+      height: 4px;
+      border-radius: 2px;
+    }
+
+    /* ================= BOM & PRICING TABLE ================= */
+    .bom-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      background: var(--bg-card);
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    .bom-total-box {
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--accent-emerald);
+    }
+
+    .table-responsive {
+      overflow-x: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    thead {
+      background: var(--bg-card);
+    }
+
+    th, td {
+      padding: 0.85rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--accent-cyan);
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tbody tr:hover {
+      background: rgba(30, 41, 59, 0.65);
+    }
+
+    .comp-thumb {
+      width: 64px;
+      height: 48px;
+      background: #0b1120;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+
+    .qty-input {
+      width: 60px;
+      padding: 0.35rem;
+      background: #0b1120;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .badge-cyan { background: rgba(6, 182, 212, 0.16); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.35); }
+    .badge-amber { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .badge-emerald { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .badge-rose { background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .badge-purple { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); }
+
+    /* ================= ENGINEERING DEEP DIVE & PULL-UP LAB ================= */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.75rem;
+    }
+
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1.35rem;
+    }
+
+    .info-card h4 {
+      color: var(--accent-cyan);
+      margin-bottom: 0.65rem;
+      font-size: 1.05rem;
+    }
+
+    .info-card ul {
+      padding-left: 1.25rem;
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+    }
+
+    .info-card li {
+      margin-bottom: 0.5rem;
+    }
+
+    .formula-box {
+      background: #0b1120;
+      border-left: 4px solid var(--accent-cyan);
+      padding: 0.85rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      margin: 0.85rem 0;
+      border-radius: 0 8px 8px 0;
+    }
+
+    canvas#scopeCanvas {
+      width: 100%;
+      height: 220px;
+      background: #060b14;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      display: block;
+      margin-top: 0.75rem;
+    }
+
+    /* ================= FSM & BUG REPORT CARDS ================= */
+    .fsm-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1rem;
+    }
+
+    .fsm-step {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1rem;
+      position: relative;
+    }
+
+    .fsm-step .step-num {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    .fsm-step h5 {
+      font-size: 0.95rem;
+      margin: 0.25rem 0 0.45rem;
+      color: var(--text-primary);
+    }
+
+    .fsm-step p {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+    }
+
+    /* ================= SOURCE CODE VIEWER ================= */
+    .code-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--bg-card);
+      padding: 0.85rem 1.25rem;
+      border: 1px solid var(--border-color);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+    }
+
+    .code-container {
+      background: #070b14;
+      border: 1px solid var(--border-color);
+      border-radius: 0 0 10px 10px;
+      max-height: 680px;
+      overflow: auto;
+      padding: 1.25rem;
+    }
+
+    pre#arduinoCode {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+      tab-size: 2;
+    }
+
+    /* ================= SEARCH INPUT ================= */
+    .search-input {
+      padding: 0.5rem 0.85rem;
+      background: #0b1120;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      min-width: 250px;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+
+    /* ================= FOOTER ================= */
+    footer {
+      background: #070b14;
+      border-top: 1px solid var(--border-color);
+      padding: 2.25rem 2rem;
+      margin-top: 3rem;
+      text-align: center;
+    }
+
+    .footer-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .powered-by {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: 0.03em;
+    }
+
+    .powered-by span {
+      color: var(--accent-cyan);
+    }
+
+    .footer-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 1024px) {
+      .hero-inner,
+      .sim-grid,
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= TOP NAVIGATION ================= -->
+  <header class="top-nav">
+    <div class="nav-container">
+      <div class="brand">
+        <span class="brand-badge">ATmega2560 v1.5</span>
+        <h1>Smart Reverse-Vending Water Dispenser</h1>
+      </div>
+      <nav class="nav-links">
+        <a href="#simulator">Interactive Simulator</a>
+        <a href="#schematic">Schematic Diagram</a>
+        <a href="#pictorial">Pictorial Diagram</a>
+        <a href="#bom">Parts &amp; Pricing</a>
+        <a href="#pinout">Pinout &amp; FSM</a>
+        <a href="#pullup-lab">10 k&Omega; Pull-Up Lab</a>
+        <a href="#source-code">Complete .INO Code</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ================= HERO SECTION ================= -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="hero-tag">EMBEDDED SYSTEMS &amp; MECHATRONICS ARCHITECTURE</span>
+        <h2>Reverse-Vending Smart Water Dispenser Control System</h2>
+        <p>
+          Complete interactive technical documentation, IEEE/IEC electronics schematic, pictorial hardware diagram, Bill of Materials (BOM) pricing calculator, and live finite-state-machine simulator for <strong>SmartWaterDespenserV1.5.ino</strong>. Built on the <strong>Arduino Mega 2560</strong>, combining multi-coin validation, dual-hopper automatic change return, ultrasonic &amp; capacitive/proximity plastic bottle verification, servo gate sorting, 3-outlet solenoid dispensing (&#8369;1 per 3 seconds), and non-blocking Piezo audio feedback.
+        </p>
+        <div class="btn-row">
+          <a href="#simulator" class="btn btn-primary">Launch Live Machine Simulator</a>
+          <a href="#schematic" class="btn">Inspect IEEE Schematic</a>
+          <a href="#source-code" class="btn">Get Complete v1.5 Firmware</a>
+        </div>
+      </div>
+
+      <div class="hero-metrics">
+        <div class="metric-card">
+          <div class="val">25 I/O</div>
+          <div class="lbl">Dedicated ATmega2560 Pins (INT0, I2C, PWM, Relays, Sensors)</div>
+        </div>
+        <div class="metric-card">
+          <div class="val">&#8369;1 = 3.0s</div>
+          <div class="lbl">Water Solenoid Rate (&#8369;1–&#8369;4 Tiers = 3s, 6s, 9s, 12s)</div>
+        </div>
+        <div class="metric-card">
+          <div class="val">10 States</div>
+          <div class="lbl">100% Non-Blocking millis() Finite State Machine</div>
+        </div>
+        <div class="metric-card">
+          <div class="val">10 k&Omega;</div>
+          <div class="lbl">External Pull-Ups on Open-Collector Coin Hoppers</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+
+    <!-- ================= 1. INTERACTIVE SIMULATOR & PIEZO TESTER ================= -->
+    <section id="simulator" class="panel">
+      <div class="section-header">
+        <div>
+          <h3>1. Interactive Machine Simulator &amp; Piezo Buzzer Audio Sequencer</h3>
+          <p>
+            Test the complete <code>SmartWaterDespenserV1.5.ino</code> transaction pipeline in real time. Drop coins (including multi-coin accumulation), select purchase tier (&#8369;1–&#8369;4), pick an outlet (BTN 1–3), place a bottle within &le; 4 cm, and hear the synthesized Web Audio Piezo tones on <strong>Pin 7</strong>.
+          </p>
+        </div>
+        <button class="btn btn-rose" onclick="simReset(true)">Reset Machine (Power Cycle)</button>
+      </div>
+
+      <div class="sim-grid">
+        <!-- Left: Virtual LCD + User Inputs -->
+        <div>
+          <div class="lcd-bezel">
+            <div id="simLcd" class="lcd-screen">SMART WATER VENDING 
+Please insert coin  
+P1=3s P2=6s P3=9s 4=12
+Status: READY       </div>
+          </div>
+
+          <div class="sim-controls-box">
+            <h4>Step A: Multi-Coin Acceptor (Pin 2 / INT0 Falling Edge)</h4>
+            <div class="btn-row">
+              <button class="btn btn-emerald" onclick="simInsertCoin(1)">Insert &#8369;1 Coin (+1 Pulse)</button>
+              <button class="btn btn-emerald" onclick="simInsertCoin(5)">Insert &#8369;5 Coin (+5 Pulses)</button>
+              <button class="btn btn-emerald" onclick="simInsertCoin(10)">Insert &#8369;10 Coin (+10 Pulses)</button>
+            </div>
+
+            <h4>Step B: Purchase Amount Keypad (Pins 40–43, Active-LOW)</h4>
+            <div class="btn-row">
+              <button class="btn" onclick="simPressKey(1)">KEY1 (&#8369;1 / 3s)</button>
+              <button class="btn" onclick="simPressKey(2)">KEY2 (&#8369;2 / 6s)</button>
+              <button class="btn" onclick="simPressKey(3)">KEY3 (&#8369;3 / 9s)</button>
+              <button class="btn" onclick="simPressKey(4)">KEY4 (&#8369;4 / 12s)</button>
+            </div>
+
+            <h4>Step C: Water Outlet Buttons (Pins 30–32, Active-LOW)</h4>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="simPressOutlet(1)">BTN 1 (Outlet 1)</button>
+              <button class="btn btn-primary" onclick="simPressOutlet(2)">BTN 2 (Outlet 2)</button>
+              <button class="btn btn-primary" onclick="simPressOutlet(3)">BTN 3 (Outlet 3)</button>
+            </div>
+
+            <h4>Step D: Bottle Verification (HC-SR04 Pin 4/5 &amp; Proximity Pin 6)</h4>
+            <div style="display:flex; flex-wrap:wrap; gap:1rem; align-items:center; margin-bottom:0.75rem;">
+              <label style="font-size:0.85rem; color:var(--text-secondary);">
+                Ultrasonic Distance: <strong id="distVal" style="color:var(--accent-cyan);">15 cm</strong>
+                <input type="range" id="distSlider" min="1" max="15" value="15" oninput="simUpdateDistance(this.value)" style="vertical-align:middle; margin-left:0.5rem;" />
+              </label>
+              <label style="font-size:0.85rem; color:var(--text-secondary); display:flex; align-items:center; gap:0.4rem;">
+                <input type="checkbox" id="proxCheck" checked />
+                Valid Plastic Material (<code>PROX_PIN == LOW</code>)
+              </label>
+            </div>
+
+            <!-- Live LED & Relay Status Strip -->
+            <div class="led-strip">
+              <div class="led-indicator"><span id="led1Dot" class="led-dot"></span>LED1 (D22)</div>
+              <div class="led-indicator"><span id="led2Dot" class="led-dot"></span>LED2 (D23)</div>
+              <div class="led-indicator"><span id="led3Dot" class="led-dot"></span>LED3 (D24)</div>
+              <div class="led-indicator"><span id="ledGreenDot" class="led-dot"></span>GREEN (D33)</div>
+              <div class="led-indicator"><span id="ledRedDot" class="led-dot"></span>RED (D34)</div>
+            </div>
+
+            <div class="status-telemetry">
+              <div class="tele-item">
+                <span>CURRENT FSM STATE</span>
+                <strong id="teleState">STATE_IDLE_OR_COIN</strong>
+              </div>
+              <div class="tele-item">
+                <span>GATE SERVO (PIN 44)</span>
+                <strong id="teleServo">90&deg; (Neutral)</strong>
+              </div>
+              <div class="tele-item">
+                <span>INSERTED / SELECTED</span>
+                <strong id="teleMoney">&#8369;0 / &#8369;0</strong>
+              </div>
+              <div class="tele-item">
+                <span>HOPPER CHANGE PAYOUT</span>
+                <strong id="teleHopper">&#8369;5: 0/0 | &#8369;1: 0/0</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Piezo Buzzer Sound Profile Tester -->
+        <div class="sim-controls-box" style="margin-top:0;">
+          <h4>Piezo Buzzer Audio Sequencer (Pin 7 &mdash; Timer 2)</h4>
+          <p style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:1rem;">
+            Click any firmware event below to audition the exact non-blocking <code>ToneStep</code> frequency &amp; duration array programmed in <code>SmartWaterDespenserV1.5.ino</code>:
+          </p>
+          <div class="sound-grid">
+            <button class="btn sound-btn" onclick="playSoundProfile('boot')">
+              <div><strong>playBootMelody()</strong><small>C5(523Hz) &rarr; E5(659Hz) &rarr; G5(784Hz)</small></div>
+            </button>
+            <button class="btn sound-btn" onclick="playSoundProfile('coin')">
+              <div><strong>playCoinChime()</strong><small>E6(1319Hz) &rarr; A6(1760Hz) Coin Lock</small></div>
+            </button>
+            <button class="btn sound-btn" onclick="playSoundProfile('key')">
+              <div><strong>playKeyBeep()</strong><small>1400Hz (65ms) Key/Button Confirm</small></div>
+            </button>
+            <button class="btn sound-btn" onclick="playSoundProfile('detect')">
+              <div><strong>playDetectTick()</strong><small>1050Hz (50ms) Ultrasonic Trigger</small></div>
+            </button>
+            <button class="btn sound-btn" onclick="playSoundProfile('accept')">
+              <div><strong>playAcceptMelody()</strong><small>C6 &rarr; E6 &rarr; G6 Bottle Validated</small></div>
+            </button>
+            <button class="btn sound-btn btn-rose" onclick="playSoundProfile('reject')">
+              <div><strong>Reject Sync Alarm</strong><small>420Hz &times; 6 Pulses w/ LED_RED</small></div>
+            </button>
+            <button class="btn sound-btn" onclick="playSoundProfile('waterDone')">
+              <div><strong>playWaterDoneBeep()</strong><small>E6(1319Hz) &rarr; C6(1047Hz) Valve Off</small></div>
+            </button>
+            <button class="btn sound-btn btn-amber" onclick="playSoundProfile('hopperAlarm')">
+              <div><strong>playHopperAlarm()</strong><small>950Hz / 450Hz Alternating Jam Alert</small></div>
+            </button>
+            <button class="btn sound-btn btn-emerald" onclick="playSoundProfile('thankYou')">
+              <div><strong>playThankYouMelody()</strong><small>C6 &rarr; E6 &rarr; G6 &rarr; C7 Complete</small></div>
+            </button>
+            <button class="btn sound-btn" onclick="playSoundProfile('error')">
+              <div><strong>playErrorBeep() / Timeout</strong><small>310Hz &rarr; 260Hz Low Descending Buzz</small></div>
+            </button>
+          </div>
+
+          <div style="margin-top:1.15rem; padding:0.9rem; background:rgba(11,17,32,0.75); border-radius:8px; border:1px solid var(--border-color); font-size:0.83rem; color:var(--text-secondary);">
+            <strong style="color:var(--accent-cyan); display:block; margin-bottom:0.35rem;">ATmega2560 Hardware Timer Isolation:</strong>
+            <code>gateServo.attach(44)</code> uses <strong>Timer 5</strong> while <code>tone(7, freq)</code> uses <strong>Timer 2</strong> (affecting PWM only on D9/D10, which are used strictly as digital I/O). Thus, the servo gate and piezo buzzer execute simultaneously with zero jitter or conflict.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. ACTUAL SCHEMATIC DIAGRAM (IEEE/IEC SYMBOLS) ================= -->
+    <section id="schematic" class="panel">
+      <div class="section-header">
+        <div>
+          <h3>2. Electronics Schematic Diagram (Standard IEEE / IEC Symbols)</h3>
+          <p>
+            Full circuit topology showing the ATmega2560 MCU core, external <strong>10 k&Omega; pull-up resistors</strong> on open-collector NPN hopper phototransistors, <strong>100 &Omega;</strong> piezo series resistor, SPDT relay coils with <strong>1N4007 flyback diodes</strong>, I2C pull-up bus, and ultrasonic/proximity sensor interfaces.
+          </p>
+        </div>
+      </div>
+
+      <div class="diagram-toolbar">
+        <button class="btn btn-primary" onclick="highlightSchematic('all')">Show All Circuits</button>
+        <button class="btn" onclick="highlightSchematic('power')">+5V / +12V / GND Rails</button>
+        <button class="btn" onclick="highlightSchematic('hoppers')">Coin Hoppers &amp; 10 k&Omega; Pull-Ups</button>
+        <button class="btn" onclick="highlightSchematic('valves')">Solenoid Relays &amp; Flyback Diodes</button>
+        <button class="btn" onclick="highlightSchematic('sensors')">Ultrasonic, Proximity &amp; Servo</button>
+      </div>
+
+      <div class="svg-wrapper">
+        <svg id="schematicSvg" viewBox="0 0 1280 780" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Grid Pattern -->
+            <pattern id="schemGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#162033" stroke-width="0.8"/>
+            </pattern>
+            <!-- Ground Symbol -->
+            <g id="gndSymbol">
+              <line x1="0" y1="0" x2="0" y2="10" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="-12" y1="10" x2="12" y2="10" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="-8" y1="15" x2="8" y2="15" stroke="#94a3b8" stroke-width="2"/>
+              <line x1="-4" y1="20" x2="4" y2="20" stroke="#94a3b8" stroke-width="2"/>
+            </g>
+            <!-- VCC +5V Symbol -->
+            <g id="vcc5Symbol">
+              <line x1="0" y1="0" x2="0" y2="-12" stroke="#ef4444" stroke-width="2"/>
+              <line x1="-10" y1="-12" x2="10" y2="-12" stroke="#ef4444" stroke-width="2.5"/>
+              <text x="0" y="-17" fill="#ef4444" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">+5V</text>
+            </g>
+            <!-- Zigzag Resistor Symbol (Vertical) -->
+            <g id="resistorV">
+              <line x1="0" y1="0" x2="0" y2="10" stroke="#f59e0b" stroke-width="2"/>
+              <polyline points="0,10 -6,14 6,20 -6,26 6,32 -6,38 6,44 0,48" fill="none" stroke="#f59e0b" stroke-width="2"/>
+              <line x1="0" y1="48" x2="0" y2="58" stroke="#f59e0b" stroke-width="2"/>
+            </g>
+            <!-- Zigzag Resistor Symbol (Horizontal) -->
+            <g id="resistorH">
+              <line x1="0" y1="0" x2="10" y2="0" stroke="#f59e0b" stroke-width="2"/>
+              <polyline points="10,0 14,-6 20,6 26,-6 32,6 38,-6 44,6 48,0" fill="none" stroke="#f59e0b" stroke-width="2"/>
+              <line x1="48" y1="0" x2="58" y2="0" stroke="#f59e0b" stroke-width="2"/>
+            </g>
+            <!-- Diode Symbol (Vertical Cathode Up) -->
+            <g id="diodeUp">
+              <polygon points="-7,12 7,12 0,0" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+              <line x1="-7" y1="0" x2="7" y2="0" stroke="#38bdf8" stroke-width="2"/>
+            </g>
+          </defs>
+
+          <rect width="1280" height="780" fill="url(#schemGrid)" />
+
+          <!-- Title Block -->
+          <rect x="20" y="15" width="1240" height="42" rx="6" fill="#111827" stroke="#334155" />
+          <text x="35" y="41" fill="#06b6d4" font-family="monospace" font-size="15" font-weight="bold">
+            SCHEMATIC: SMART REVERSE-VENDING WATER DISPENSER (ATmega2560) | REV 1.5 | DESKBHUDDY IT SOLUTIONS
+          </text>
+
+          <!-- ================= CENTRAL MCU: ARDUINO MEGA 2560 ================= -->
+          <g class="schem-group" data-group="mcu">
+            <rect x="460" y="95" width="320" height="630" rx="8" fill="#0f172a" stroke="#3b82f6" stroke-width="2.5" />
+            <rect x="460" y="95" width="320" height="36" rx="6" fill="#1e3a8a" />
+            <text x="620" y="118" fill="#f8fafc" font-family="monospace" font-size="14" font-weight="bold" text-anchor="middle">U1: ARDUINO MEGA 2560 (ATmega2560)</text>
+
+            <!-- Left Side Pin Labels -->
+            <g font-family="monospace" font-size="11" fill="#cbd5e1">
+              <text x="472" y="160">D2 (INT0) - COIN_PULSE</text>
+              <text x="472" y="195">D40..D43 - KEY1..KEY4</text>
+              <text x="472" y="230">D30..D32 - BTN1..BTN3</text>
+              <text x="472" y="275">D20 (SDA) - I2C DATA</text>
+              <text x="472" y="305">D21 (SCL) - I2C CLOCK</text>
+              <text x="472" y="365">D4 (OUT) - ULTRASONIC TRIG</text>
+              <text x="472" y="395">D5 (IN)  - ULTRASONIC ECHO</text>
+              <text x="472" y="425">D6 (IN_PU) - PROX_PIN</text>
+              <text x="472" y="485">D44 (PWM/T5) - SERVO_PIN</text>
+              <text x="472" y="545">D7 (OUT/T2) - BUZZER_PIN</text>
+              <text x="472" y="610">D22..D24 - LED1..LED3</text>
+              <text x="472" y="640">D33 / D34 - LED_GRN / LED_RED</text>
+              <text x="472" y="685">VIN / +5V / GND</text>
+            </g>
+
+            <!-- Right Side Pin Labels -->
+            <g font-family="monospace" font-size="11" fill="#cbd5e1" text-anchor="end">
+              <text x="768" y="165">SENSOR_5PESO (IN) - D10</text>
+              <text x="768" y="245">SENSOR_1PESO (IN) - D11</text>
+              <text x="768" y="335">RELAY_5PESO (ACT-L) - D8</text>
+              <text x="768" y="375">RELAY_1PESO (ACT-L) - D9</text>
+              <text x="768" y="455">RELAY1 (OUTLET 1) - D25</text>
+              <text x="768" y="495">RELAY2 (OUTLET 2) - D26</text>
+              <text x="768" y="535">RELAY3 (OUTLET 3) - D27</text>
+              <text x="768" y="595">REJECT_RELAY (ACT-L) - D35</text>
+            </g>
+          </g>
+
+          <!-- ================= LEFT SIDE CIRCUITS ================= -->
+          <!-- 1. Coin Acceptor (INT0) -->
+          <g class="schem-group" data-group="sensors">
+            <rect x="45" y="132" width="195" height="52" rx="6" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="142" y="153" fill="#67e8f9" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">MULTI-COIN ACCEPTOR</text>
+            <text x="142" y="170" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">Open-Collector Pulse (12V/5V)</text>
+            <line x1="240" y1="156" x2="460" y2="156" stroke="#06b6d4" stroke-width="2"/>
+            <circle cx="460" cy="156" r="4" fill="#06b6d4"/>
+            <text x="350" y="149" fill="#67e8f9" font-family="monospace" font-size="10" text-anchor="middle">FALLING ISR (INT0)</text>
+          </g>
+
+          <!-- 2. Keypad & Pushbuttons (Active-LOW tactile switches to GND) -->
+          <g class="schem-group" data-group="sensors">
+            <rect x="45" y="198" width="195" height="62" rx="6" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+            <text x="142" y="218" fill="#d8b4fe" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">KEY1-4 &amp; BTN1-3 MATRIX</text>
+            <!-- Tactile Switch Symbol -->
+            <line x1="95" y1="238" x2="125" y2="238" stroke="#cbd5e1" stroke-width="1.8"/>
+            <circle cx="125" cy="238" r="2.5" fill="#cbd5e1"/>
+            <line x1="125" y1="238" x2="150" y2="227" stroke="#f59e0b" stroke-width="2"/>
+            <circle cx="152" cy="238" r="2.5" fill="#cbd5e1"/>
+            <line x1="152" y1="238" x2="185" y2="238" stroke="#cbd5e1" stroke-width="1.8"/>
+            <text x="142" y="253" fill="#94a3b8" font-family="monospace" font-size="9.5" text-anchor="middle">NO Tactile Switches &rarr; GND</text>
+            <line x1="240" y1="215" x2="460" y2="215" stroke="#a855f7" stroke-width="2"/>
+            <line x1="240" y1="238" x2="460" y2="238" stroke="#a855f7" stroke-width="2"/>
+          </g>
+
+          <!-- 3. LCD 20x4 I2C -->
+          <g class="schem-group" data-group="sensors">
+            <rect x="45" y="272" width="195" height="58" rx="6" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+            <text x="142" y="294" fill="#6ee7b7" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">LCD 2004A + PCF8574 I2C</text>
+            <text x="142" y="312" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">Addr: 0x27 | 4.7k&Omega; Bus Pull-Ups</text>
+            <line x1="240" y1="286" x2="460" y2="286" stroke="#10b981" stroke-width="2"/>
+            <line x1="240" y1="308" x2="460" y2="308" stroke="#10b981" stroke-width="2"/>
+          </g>
+
+          <!-- 4. Ultrasonic HC-SR04 & Proximity Sensor -->
+          <g class="schem-group" data-group="sensors">
+            <rect x="45" y="348" width="195" height="92" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="142" y="369" fill="#38bdf8" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">HC-SR04 + PROXIMITY</text>
+            <text x="142" y="388" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">Ultrasonic (&le; 4cm Window)</text>
+            <text x="142" y="406" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">Capacitive/Inductive NPN</text>
+            <text x="142" y="424" fill="#94a3b8" font-family="monospace" font-size="9.5" text-anchor="middle">Active-LOW Plastic Sense</text>
+            <line x1="240" y1="362" x2="460" y2="362" stroke="#38bdf8" stroke-width="2"/>
+            <line x1="240" y1="392" x2="460" y2="392" stroke="#38bdf8" stroke-width="2"/>
+            <line x1="240" y1="422" x2="460" y2="422" stroke="#38bdf8" stroke-width="2"/>
+          </g>
+
+          <!-- 5. Gate Servo SG90/MG995 -->
+          <g class="schem-group" data-group="sensors">
+            <rect x="45" y="458" width="195" height="52" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="142" y="479" fill="#fcd34d" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">GATE SORTING SERVO (M1)</text>
+            <text x="142" y="496" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">50Hz PWM | 90&deg; / 180&deg; / 0&deg;</text>
+            <line x1="240" y1="482" x2="460" y2="482" stroke="#f59e0b" stroke-width="2"/>
+          </g>
+
+          <!-- 6. Piezo Buzzer with 100 Ohm Series Resistor -->
+          <g class="schem-group" data-group="sensors">
+            <line x1="460" y1="542" x2="360" y2="542" stroke="#06b6d4" stroke-width="2"/>
+            <use href="#resistorH" x="302" y="542" />
+            <text x="331" y="530" fill="#f59e0b" font-family="monospace" font-size="10" text-anchor="middle">R3: 100&Omega;</text>
+            <line x1="302" y1="542" x2="215" y2="542" stroke="#06b6d4" stroke-width="2"/>
+            <!-- Piezo Crystal Transducer Symbol -->
+            <rect x="175" y="527" width="40" height="30" rx="4" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+            <line x1="186" y1="533" x2="186" y2="551" stroke="#06b6d4" stroke-width="2"/>
+            <rect x="191" y="535" width="8" height="14" fill="#06b6d4"/>
+            <line x1="204" y1="533" x2="204" y2="551" stroke="#06b6d4" stroke-width="2"/>
+            <text x="115" y="540" fill="#67e8f9" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">PZ1: PIEZO</text>
+            <text x="115" y="554" fill="#94a3b8" font-family="monospace" font-size="9.5" text-anchor="middle">260Hz-2093Hz</text>
+            <line x1="175" y1="542" x2="155" y2="542" stroke="#94a3b8" stroke-width="2"/>
+            <use href="#gndSymbol" x="155" y="542" />
+          </g>
+
+          <!-- 7. Status LEDs -->
+          <g class="schem-group" data-group="sensors">
+            <rect x="45" y="592" width="195" height="62" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+            <text x="142" y="614" fill="#86efac" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">LED1-3, LED_GRN, LED_RED</text>
+            <text x="142" y="633" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">5&times; 330&Omega; Current-Limit &rarr; GND</text>
+            <line x1="240" y1="608" x2="460" y2="608" stroke="#22c55e" stroke-width="2"/>
+            <line x1="240" y1="636" x2="460" y2="636" stroke="#ef4444" stroke-width="2"/>
+          </g>
+
+          <!-- 8. Power Rail Block -->
+          <g class="schem-group" data-group="power">
+            <rect x="45" y="670" width="275" height="68" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="1.8"/>
+            <text x="182" y="691" fill="#fca5a5" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">DUAL DC POWER DISTRIBUTION</text>
+            <text x="182" y="709" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">PSU1: +12V DC 5A (Valves, Hoppers, Coin)</text>
+            <text x="182" y="726" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">PSU2: +5V DC 3A Buck (Mega, Servo, LCD)</text>
+            <line x1="320" y1="686" x2="460" y2="686" stroke="#ef4444" stroke-width="2.5"/>
+          </g>
+
+          <!-- ================= RIGHT SIDE CIRCUITS ================= -->
+          <!-- 9. Coin Hopper Optical Sensors + External 10k Pull-Up Resistors -->
+          <g class="schem-group" data-group="hoppers">
+            <!-- D10 + R1 10k Pullup -->
+            <line x1="780" y1="162" x2="965" y2="162" stroke="#06b6d4" stroke-width="2"/>
+            <circle cx="885" cy="162" r="4" fill="#f59e0b"/>
+            <use href="#resistorV" x="885" y="104" />
+            <use href="#vcc5Symbol" x="885" y="104" />
+            <text x="900" y="135" fill="#fcd34d" font-family="monospace" font-size="10" font-weight="bold">R1: 10k&Omega;</text>
+
+            <rect x="965" y="135" width="265" height="58" rx="6" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="1097" y="156" fill="#67e8f9" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">P5 HOPPER OPTICAL SENSOR</text>
+            <text x="1097" y="174" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">NPN Open-Collector (I = 0.5mA)</text>
+
+            <!-- D11 + R2 10k Pullup -->
+            <line x1="780" y1="242" x2="965" y2="242" stroke="#06b6d4" stroke-width="2"/>
+            <circle cx="885" cy="242" r="4" fill="#f59e0b"/>
+            <use href="#resistorV" x="885" y="184" />
+            <text x="900" y="218" fill="#fcd34d" font-family="monospace" font-size="10" font-weight="bold">R2: 10k&Omega; (+5V)</text>
+
+            <rect x="965" y="215" width="265" height="58" rx="6" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="1097" y="236" fill="#67e8f9" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">P1 HOPPER OPTICAL SENSOR</text>
+            <text x="1097" y="254" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">NPN Open-Collector (I = 0.5mA)</text>
+          </g>
+
+          <!-- 10. Hopper Motor Relays (D8, D9) -->
+          <g class="schem-group" data-group="hoppers">
+            <line x1="780" y1="332" x2="965" y2="332" stroke="#f59e0b" stroke-width="2"/>
+            <line x1="780" y1="372" x2="965" y2="372" stroke="#f59e0b" stroke-width="2"/>
+            <rect x="965" y="305" width="265" height="88" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="1097" y="328" fill="#fcd34d" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">2-CH OPTO-ISOLATED RELAY</text>
+            <text x="1097" y="348" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">CH1 (D8): &#8369;5 Hopper Motor (+12V)</text>
+            <text x="1097" y="366" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">CH2 (D9): &#8369;1 Hopper Motor (+12V)</text>
+            <text x="1097" y="383" fill="#94a3b8" font-family="monospace" font-size="9.5" text-anchor="middle">8.0s Watchdog Cutoff Protection</text>
+          </g>
+
+          <!-- 11. Solenoid Water Valve Relays + Flyback Diodes (D25, D26, D27) -->
+          <g class="schem-group" data-group="valves">
+            <line x1="780" y1="452" x2="965" y2="452" stroke="#3b82f6" stroke-width="2"/>
+            <line x1="780" y1="492" x2="965" y2="492" stroke="#3b82f6" stroke-width="2"/>
+            <line x1="780" y1="532" x2="965" y2="532" stroke="#3b82f6" stroke-width="2"/>
+
+            <rect x="965" y="422" width="265" height="132" rx="6" fill="#1e293b" stroke="#3b82f6" stroke-width="1.8"/>
+            <text x="1097" y="445" fill="#93c5fd" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">WATER SOLENOID RELAY BANK</text>
+            <text x="1065" y="468" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">K1 (D25) &rarr; 12V Valve 1</text>
+            <text x="1065" y="492" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">K2 (D26) &rarr; 12V Valve 2</text>
+            <text x="1065" y="516" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">K3 (D27) &rarr; 12V Valve 3</text>
+            <use href="#diodeUp" x="1185" y="476" />
+            <text x="1185" y="505" fill="#38bdf8" font-family="monospace" font-size="9" text-anchor="middle">1N4007</text>
+            <text x="1097" y="542" fill="#94a3b8" font-family="monospace" font-size="9.5" text-anchor="middle">3,000ms &times; Selected Peso Tier</text>
+          </g>
+
+          <!-- 12. Reject Relay (D35) -->
+          <g class="schem-group" data-group="valves">
+            <line x1="780" y1="592" x2="965" y2="592" stroke="#f43f5e" stroke-width="2"/>
+            <rect x="965" y="572" width="265" height="58" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
+            <text x="1097" y="594" fill="#fda4af" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">REJECT_RELAY (K4 - PIN D35)</text>
+            <text x="1097" y="612" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">2Hz Pulsed Beacon / Reject Actuator</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="diagram-legend">
+        <div class="legend-item"><span class="legend-swatch" style="background:#ef4444;"></span>+5V / +12V Supply Rails</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#06b6d4;"></span>Interrupt &amp; High-Speed Sensor Signals</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#f59e0b;"></span>10 k&Omega; / 100 &Omega; Resistors &amp; PWM/Motor Control</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#3b82f6;"></span>Active-LOW Water Solenoid Relay Lines</div>
+        <div class="legend-item"><span class="legend-swatch" style="background:#10b981;"></span>I2C Serial Bus (SDA D20 / SCL D21)</div>
+      </div>
+    </section>
+
+    <!-- ================= 3. PICTORIAL HARDWARE & SYSTEM BLOCK DIAGRAM ================= -->
+    <section id="pictorial" class="panel">
+      <div class="section-header">
+        <div>
+          <h3>3. Pictorial Hardware Interconnection &amp; Mechanical Flow Diagram</h3>
+          <p>
+            Visual module-level wiring layout illustrating physical connections between the Arduino Mega 2560 board, 20&times;4 I2C LCD display, coin acceptor, dual coin hoppers, bottle detection chute, servo gate, and three water dispensing nozzles.
+          </p>
+        </div>
+      </div>
+
+      <div class="svg-wrapper">
+        <svg viewBox="0 0 1280 560" xmlns="http://www.w3.org/2000/svg">
+          <rect width="1280" height="560" fill="#080d18" rx="10" />
+
+          <!-- Section Dividers -->
+          <rect x="20" y="20" width="360" height="520" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="2" />
+          <text x="200" y="46" fill="#06b6d4" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">1. USER INTERFACE &amp; PAYMENT INPUT</text>
+
+          <rect x="410" y="20" width="440" height="520" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="2" />
+          <text x="630" y="46" fill="#3b82f6" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">2. ARDUINO MEGA 2560 CONTROLLER CORE</text>
+
+          <rect x="880" y="20" width="380" height="520" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="2" />
+          <text x="1070" y="46" fill="#10b981" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">3. BOTTLE CHUTE, VALVES &amp; HOPPERS</text>
+
+          <!-- Pictorial Module 1: 20x4 I2C LCD -->
+          <rect x="42" y="68" width="316" height="105" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="2" />
+          <rect x="58" y="82" width="220" height="76" rx="4" fill="#14532d" stroke="#22c55e" />
+          <text x="68" y="102" fill="#4ade80" font-family="monospace" font-size="10">SMART WATER VENDING</text>
+          <text x="68" y="118" fill="#4ade80" font-family="monospace" font-size="10">Please insert coin</text>
+          <text x="68" y="134" fill="#4ade80" font-family="monospace" font-size="10">P1=3s P2=6s P3=9s</text>
+          <text x="68" y="150" fill="#4ade80" font-family="monospace" font-size="10">Status: READY</text>
+          <text x="318" y="110" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">I2C</text>
+          <text x="318" y="126" fill="#6ee7b7" font-family="monospace" font-size="10" text-anchor="middle">0x27</text>
+          <!-- Wires to Mega -->
+          <path d="M 358 115 C 390 115, 410 155, 455 155" fill="none" stroke="#10b981" stroke-width="3" />
+
+          <!-- Pictorial Module 2: Coin Acceptor -->
+          <rect x="42" y="195" width="316" height="92" rx="8" fill="#1e293b" stroke="#06b6d4" stroke-width="2" />
+          <rect x="62" y="214" width="16" height="54" rx="3" fill="#090d16" stroke="#64748b" />
+          <text x="205" y="226" fill="#67e8f9" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Multi-Coin Acceptor</text>
+          <text x="205" y="246" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">PULSE &rarr; Pin D2 (INT0)</text>
+          <text x="205" y="264" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">12V DC Power + Common GND</text>
+          <path d="M 358 240 C 395 240, 410 215, 455 215" fill="none" stroke="#06b6d4" stroke-width="3" />
+
+          <!-- Pictorial Module 3: Keypad & Outlet Buttons + Piezo -->
+          <rect x="42" y="308" width="316" height="210" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="2" />
+          <text x="200" y="332" fill="#d8b4fe" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Keypad, Outlet Buttons &amp; Piezo</text>
+          <!-- 4 Key Icons -->
+          <rect x="65" y="346" width="42" height="32" rx="4" fill="#334155" stroke="#a855f7" />
+          <text x="86" y="366" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">P1</text>
+          <rect x="115" y="346" width="42" height="32" rx="4" fill="#334155" stroke="#a855f7" />
+          <text x="136" y="366" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">P2</text>
+          <rect x="165" y="346" width="42" height="32" rx="4" fill="#334155" stroke="#a855f7" />
+          <text x="186" y="366" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">P3</text>
+          <rect x="215" y="346" width="42" height="32" rx="4" fill="#334155" stroke="#a855f7" />
+          <text x="236" y="366" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">P4</text>
+          <!-- Piezo Circle -->
+          <circle cx="305" cy="362" r="22" fill="#0f172a" stroke="#06b6d4" stroke-width="2.5" />
+          <circle cx="305" cy="362" r="7" fill="#06b6d4" />
+          <text x="305" y="396" fill="#67e8f9" font-family="monospace" font-size="9" text-anchor="middle">Piezo D7</text>
+
+          <!-- 3 Outlet Buttons -->
+          <circle cx="95" cy="435" r="18" fill="#1d4ed8" stroke="#60a5fa" stroke-width="2" />
+          <text x="95" y="439" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">B1</text>
+          <circle cx="165" cy="435" r="18" fill="#1d4ed8" stroke="#60a5fa" stroke-width="2" />
+          <text x="165" y="439" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">B2</text>
+          <circle cx="235" cy="435" r="18" fill="#1d4ed8" stroke="#60a5fa" stroke-width="2" />
+          <text x="235" y="439" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">B3</text>
+          <text x="200" y="485" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">Keys: D40-D43 | Btns: D30-D32</text>
+          <text x="200" y="502" fill="#94a3b8" font-family="monospace" font-size="10" text-anchor="middle">LEDs: D22-D24, D33(Grn), D34(Red)</text>
+          <path d="M 358 390 C 395 390, 410 340, 455 340" fill="none" stroke="#a855f7" stroke-width="3" />
+
+          <!-- Pictorial Center: Arduino Mega 2560 PCB -->
+          <rect x="455" y="75" width="350" height="440" rx="12" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2.5" />
+          <!-- USB Port -->
+          <rect x="442" y="105" width="32" height="44" rx="3" fill="#94a3b8" stroke="#cbd5e1" />
+          <!-- Barrel Jack -->
+          <rect x="442" y="430" width="36" height="34" rx="3" fill="#1e293b" stroke="#64748b" />
+          <!-- ATmega2560 QFP100 Chip -->
+          <rect x="575" y="215" width="110" height="110" rx="6" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+          <text x="630" y="266" fill="#f8fafc" font-family="monospace" font-size="11" font-weight="bold" text-anchor="middle">ATmega2560</text>
+          <text x="630" y="284" fill="#38bdf8" font-family="monospace" font-size="10" text-anchor="middle">16 MHz / 256KB</text>
+          <!-- Pin Headers Illustration -->
+          <rect x="480" y="88" width="295" height="18" rx="3" fill="#090d16" stroke="#475569" />
+          <text x="627" y="101" fill="#fcd34d" font-family="monospace" font-size="9.5" text-anchor="middle">PWM / COMM HEADER: D2..D11 | SDA(20) SCL(21)</text>
+          <rect x="780" y="130" width="18" height="350" rx="3" fill="#090d16" stroke="#475569" />
+          <text x="758" y="305" fill="#fcd34d" font-family="monospace" font-size="9.5" text-anchor="end">DIGITAL D22..D44</text>
+
+          <!-- Pictorial Right 1: Bottle Verification Chute & Gate Servo -->
+          <rect x="900" y="68" width="340" height="135" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+          <text x="1070" y="92" fill="#38bdf8" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Bottle Detection &amp; Sorting Gate</text>
+          <text x="1070" y="114" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">HC-SR04 (Trig D4 / Echo D5) &le; 4cm</text>
+          <text x="1070" y="133" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">Proximity Sensor (D6) Material Check</text>
+          <text x="1070" y="152" fill="#fcd34d" font-family="monospace" font-size="10" text-anchor="middle">Gate Servo (D44): 180&deg; Accept / 0&deg; Reject</text>
+          <text x="1070" y="171" fill="#fda4af" font-family="monospace" font-size="10" text-anchor="middle">Reject Relay (D35) + Red LED (D34)</text>
+          <path d="M 805 160 C 845 160, 865 135, 900 135" fill="none" stroke="#38bdf8" stroke-width="3" />
+
+          <!-- Pictorial Right 2: 3 Water Solenoid Valves -->
+          <rect x="900" y="222" width="340" height="135" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="2" />
+          <text x="1070" y="246" fill="#93c5fd" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">3-Outlet Water Solenoid Manifold</text>
+          <rect x="930" y="262" width="80" height="44" rx="5" fill="#1d4ed8" stroke="#93c5fd" />
+          <text x="970" y="288" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">Valve 1</text>
+          <rect x="1030" y="262" width="80" height="44" rx="5" fill="#1d4ed8" stroke="#93c5fd" />
+          <text x="1070" y="288" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">Valve 2</text>
+          <rect x="1130" y="262" width="80" height="44" rx="5" fill="#1d4ed8" stroke="#93c5fd" />
+          <text x="1170" y="288" fill="#fff" font-family="monospace" font-size="10" text-anchor="middle">Valve 3</text>
+          <text x="1070" y="332" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">Relays D25, D26, D27 (12V NC Valves)</text>
+          <path d="M 805 290 L 900 290" fill="none" stroke="#3b82f6" stroke-width="3" />
+
+          <!-- Pictorial Right 3: Dual Coin Hoppers + 10k Pull-Ups -->
+          <rect x="900" y="376" width="340" height="142" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="2" />
+          <text x="1070" y="400" fill="#fcd34d" font-family="sans-serif" font-size="12" font-weight="bold" text-anchor="middle">Dual Automatic Change Hoppers</text>
+          <text x="1070" y="422" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">&#8369;5 Hopper: Relay D8 | Sensor D10 (10k&Omega; PU)</text>
+          <text x="1070" y="442" fill="#cbd5e1" font-family="monospace" font-size="10" text-anchor="middle">&#8369;1 Hopper: Relay D9 | Sensor D11 (10k&Omega; PU)</text>
+          <text x="1070" y="464" fill="#6ee7b7" font-family="monospace" font-size="10" text-anchor="middle">change / 5 &rarr; &#8369;5s | change % 5 &rarr; &#8369;1s</text>
+          <text x="1070" y="486" fill="#fda4af" font-family="monospace" font-size="10" text-anchor="middle">8s Jam/Empty Cutoff &rarr; Piezo Alarm</text>
+          <path d="M 805 420 C 845 420, 865 445, 900 445" fill="none" stroke="#f59e0b" stroke-width="3" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- ================= 4. PARTS, COMPONENTS & MODULES LISTING & PRICING (BOM) ================= -->
+    <section id="bom" class="panel">
+      <div class="section-header">
+        <div>
+          <h3>4. Bill of Materials (BOM), Visual Component Catalog &amp; Pricing Calculator</h3>
+          <p>
+            Complete hardware listing with custom vector component illustrations, technical specifications, exact Arduino Mega 2560 pin mappings, and estimated Philippine Peso (&#8369;) unit pricing. Adjust quantities below to calculate total build cost.
+          </p>
+        </div>
+      </div>
+
+      <div class="bom-controls">
+        <div>
+          <strong style="color:var(--text-primary); font-size:0.95rem;">Interactive Hardware Cost Estimator (PHP &#8369;)</strong>
+          <div style="font-size:0.82rem; color:var(--text-muted);">Modify quantities to recalculate total system hardware cost in real time.</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:1rem;">
+          <button class="btn" onclick="resetBomQuantities()">Reset Default Qty</button>
+          <div class="bom-total-box">Total BOM: <span id="bomGrandTotal">&#8369;0.00</span></div>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Visual</th>
+              <th>Component / Module</th>
+              <th>Electronics Specs &amp; Logic</th>
+              <th>Mega 2560 Pins</th>
+              <th>Unit Price (&#8369;)</th>
+              <th>Qty</th>
+              <th>Subtotal (&#8369;)</th>
+            </tr>
+          </thead>
+          <tbody id="bomTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= 5. PINOUT MATRIX, FSM & ENGINEERING REPORT ================= -->
+    <section id="pinout" class="panel">
+      <div class="section-header">
+        <div>
+          <h3>5. Complete Pinout Matrix, 10-State FSM &amp; Firmware Upgrade Report</h3>
+          <p>
+            Searchable 25-pin I/O reference and breakdown of the architectural upgrades implemented from v1.3 to v1.5.
+          </p>
+        </div>
+        <input type="text" id="pinSearchInput" class="search-input" placeholder="Filter pins, subsystems, or signals..." onkeyup="filterPinTable()" />
+      </div>
+
+      <!-- 10-State Non-Blocking FSM Flow -->
+      <h4 style="color:var(--accent-cyan); margin-bottom:0.85rem; font-size:1.05rem;">Non-Blocking Finite State Machine (<code>SystemState</code> Enum)</h4>
+      <div class="fsm-grid" style="margin-bottom:2rem;">
+        <div class="fsm-step">
+          <div class="step-num">STATE 01</div>
+          <h5>STATE_IDLE_OR_COIN</h5>
+          <p>Monitors ISR <code>pulseCount</code>. Locks coin burst after <code>1500 ms</code> (<code>COIN_TIMEOUT</code>) and plays <code>playCoinChime()</code>.</p>
+        </div>
+        <div class="fsm-step">
+          <div class="step-num">STATE 02</div>
+          <h5>STATE_SELECT_AMOUNT</h5>
+          <p>Auto-skips on &#8369;1; otherwise polls <code>KEY1–4</code> (&#8369;1–&#8369;4) while still allowing extra coins to accumulate.</p>
+        </div>
+        <div class="fsm-step">
+          <div class="step-num">STATE 03</div>
+          <h5>STATE_SELECT_OUTLET</h5>
+          <p>Polls <code>BTN1–3</code>, illuminates matching outlet LED (<code>D22–D24</code>), and transitions to bottle verification.</p>
+        </div>
+        <div class="fsm-step">
+          <div class="step-num">STATE 04 &amp; 05</div>
+          <h5>WAIT &amp; VERIFY_BOTTLE</h5>
+          <p>Requires ultrasonic distance &le; <code>4 cm</code> continuously for <code>2000 ms</code>, then samples <code>PROX_PIN == LOW</code>.</p>
+        </div>
+        <div class="fsm-step">
+          <div class="step-num">STATE 06 &amp; 07</div>
+          <h5>ACCEPT / REJECT_GATE</h5>
+          <p>Accept sweeps <code>180&deg;&rarr;0&deg;&rarr;90&deg;</code>. Reject flashes LED/Relay/Piezo 6&times; at 2 Hz, sweeps <code>0&deg;&rarr;180&deg;&rarr;90&deg;</code>, and <strong>preserves credit</strong>.</p>
+        </div>
+        <div class="fsm-step">
+          <div class="step-num">STATE 08–10</div>
+          <h5>DISPENSING &amp; COMPLETE</h5>
+          <p>Runs water relay (<code>3s &times; Peso</code>) &amp; &#8369;5/&#8369;1 hoppers concurrently with <code>8s</code> jam protection, then resets cleanly.</p>
+        </div>
+      </div>
+
+      <!-- Pinout Table -->
+      <div class="table-responsive">
+        <table id="pinoutTable">
+          <thead>
+            <tr>
+              <th>Pin / Bus</th>
+              <th>Macro Name</th>
+              <th>Direction / Mode</th>
+              <th>Active Logic</th>
+              <th>Connected Hardware &amp; Role</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>D2 (INT0)</code></td><td><code>COIN_PULSE</code></td><td><code>INPUT_PULLUP</code></td><td><span class="badge badge-cyan">FALLING ISR</span></td><td>Multi-coin acceptor pulse line (<code>onPulse()</code>)</td></tr>
+            <tr><td><code>D4</code></td><td><code>TRIG_PIN</code></td><td><code>OUTPUT</code></td><td><span class="badge badge-cyan">10&mu;s HIGH</span></td><td>HC-SR04 Ultrasonic trigger pulse output</td></tr>
+            <tr><td><code>D5</code></td><td><code>ECHO_PIN</code></td><td><code>INPUT</code></td><td><span class="badge badge-cyan">HIGH Pulse</span></td><td>HC-SR04 Ultrasonic echo return (25 ms timeout)</td></tr>
+            <tr><td><code>D6</code></td><td><code>PROX_PIN</code></td><td><code>INPUT_PULLUP</code></td><td><span class="badge badge-emerald">Active-LOW</span></td><td>Capacitive/Proximity plastic bottle material sensor</td></tr>
+            <tr><td><code>D7 (Timer 2)</code></td><td><code>BUZZER_PIN</code></td><td><code>OUTPUT</code></td><td><span class="badge badge-purple">tone() PWM</span></td><td>Piezo buzzer via 100 &Omega; series resistor</td></tr>
+            <tr><td><code>D8</code></td><td><code>RELAY_5PESO</code></td><td><code>OUTPUT</code></td><td><span class="badge badge-amber">Active-LOW</span></td><td>&#8369;5 coin hopper motor relay</td></tr>
+            <tr><td><code>D9</code></td><td><code>RELAY_1PESO</code></td><td><code>OUTPUT</code></td><td><span class="badge badge-amber">Active-LOW</span></td><td>&#8369;1 coin hopper motor relay</td></tr>
+            <tr><td><code>D10</code></td><td><code>SENSOR_5PESO</code></td><td><code>INPUT</code></td><td><span class="badge badge-cyan">FALLING Edge</span></td><td>&#8369;5 hopper optical sensor w/ external 10 k&Omega; pull-up</td></tr>
+            <tr><td><code>D11</code></td><td><code>SENSOR_1PESO</code></td><td><code>INPUT</code></td><td><span class="badge badge-cyan">FALLING Edge</span></td><td>&#8369;1 hopper optical sensor w/ external 10 k&Omega; pull-up</td></tr>
+            <tr><td><code>D20 / D21</code></td><td><code>SDA / SCL</code></td><td><code>I2C Bus</code></td><td><span class="badge badge-emerald">Open-Drain</span></td><td>20&times;4 Character LCD I2C backpack (<code>0x27</code>)</td></tr>
+            <tr><td><code>D22, D23, D24</code></td><td><code>LED1, LED2, LED3</code></td><td><code>OUTPUT</code></td><td><span class="badge badge-emerald">Active-HIGH</span></td><td>Outlet 1, 2, and 3 selection status LEDs</td></tr>
+            <tr><td><code>D25, D26, D27</code></td><td><code>RELAY1..RELAY3</code></td><td><code>OUTPUT</code></td><td><span class="badge badge-amber">Active-LOW</span></td><td>12V water solenoid valves (3000 ms &times; Peso)</td></tr>
+            <tr><td><code>D30, D31, D32</code></td><td><code>BTN1..BTN3</code></td><td><code>INPUT_PULLUP</code></td><td><span class="badge badge-cyan">Active-LOW</span></td><td>Water outlet selection pushbuttons</td></tr>
+            <tr><td><code>D33 / D34</code></td><td><code>LED_GREEN / RED</code></td><td><code>OUTPUT</code></td><td><span class="badge badge-emerald">Active-HIGH</span></td><td>Bottle acceptance (Green) &amp; rejection (Red) LEDs</td></tr>
+            <tr><td><code>D35</code></td><td><code>REJECT_RELAY</code></td><td><code>OUTPUT</code></td><td><span class="badge badge-rose">Active-LOW</span></td><td>Pulsed 6&times; at 2 Hz during bottle rejection sequence</td></tr>
+            <tr><td><code>D40..D43</code></td><td><code>KEY1..KEY4</code></td><td><code>INPUT_PULLUP</code></td><td><span class="badge badge-cyan">Active-LOW</span></td><td>4-key purchase tier keypad (&#8369;1, &#8369;2, &#8369;3, &#8369;4)</td></tr>
+            <tr><td><code>D44 (Timer 5)</code></td><td><code>SERVO_PIN</code></td><td><code>Servo PWM</code></td><td><span class="badge badge-purple">50Hz Pulse</span></td><td>Sorting gate servo (90&deg; neutral, 180&deg; accept, 0&deg; reject)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= 6. FLOATING HOPPER SENSOR & 10k PULL-UP LAB ================= -->
+    <section id="pullup-lab" class="panel">
+      <div class="section-header">
+        <div>
+          <h3>6. Deep-Dive Lab: Floating Hopper Sensor Inputs &amp; External 10 k&Omega; Pull-Up Resistors</h3>
+          <p>
+            Interactive signal integrity demonstration explaining why open-collector optical coin hopper sensors (<code>D10</code> &amp; <code>D11</code>) require external <strong>10 k&Omega; pull-up resistors</strong> to prevent electromagnetic interference (EMI) false coin counts.
+          </p>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="info-card">
+          <h4>Electrical Physics &amp; Noise Immunity Analysis</h4>
+          <ul>
+            <li><strong>High-Impedance Floating State (~100 M&Omega;):</strong> When configured as <code>pinMode(pin, INPUT)</code> without a pull-up resistor, the ATmega2560 input draws virtually zero current. Because commercial coin hoppers use <strong>open-collector NPN phototransistors</strong>, the output transistor turns <em>OFF</em> (open circuit) between coins, leaving the signal wire completely unanchored.</li>
+            <li><strong>EMI &amp; Capacitive Crosstalk (dV/dt):</strong> Nearby 12V water solenoid coils and brushed DC hopper motors radiate strong magnetic fields and switching transients. On an unanchored wire with parasitic capacitance (10–50 pF), stray charges push the pin across the MCU switching threshold (1.5V–3.0V), triggering phantom <code>HIGH &rarr; LOW</code> edges.</li>
+            <li><strong>Deterministic +5V Anchoring via 10 k&Omega;:</strong> Connecting a <strong>10 k&Omega; resistor</strong> between the sensor pin and <code>+5V</code> holds the idle pin firmly at <strong>+4.9995V (<code>HIGH</code>)</strong>, shunting EMI noise directly into the low-impedance +5V rail.</li>
+          </ul>
+          <div class="formula-box">
+            Idle State (NPN OFF): V_drop = 50 nA &times; 10 k&Omega; = 0.0005 V &rArr; Pin = +4.9995 V (HIGH)<br/>
+            Coin Passing (NPN ON): I_sink = 5.0 V / 10,000 &Omega; = 0.50 mA &rArr; Pin &approx; 0.15 V (LOW)
+          </div>
+          <p style="font-size:0.86rem; color:var(--text-secondary);">
+            Compared to internal ATmega2560 pull-ups (20 k&Omega;–50 k&Omega;), an external <strong>10 k&Omega; resistor</strong> delivers <strong>2&times; to 5&times; stronger noise immunity</strong> while sinking a safe <code>0.5 mA</code>.
+          </p>
+        </div>
+
+        <div class="info-card">
+          <h4>Live Oscilloscope: Floating Input vs. 10 k&Omega; Pull-Up</h4>
+          <p style="font-size:0.84rem; color:var(--text-secondary); margin-bottom:0.75rem;">
+            Toggle between a floating wire exposed to solenoid/motor EMI and a properly terminated 10 k&Omega; pull-up line:
+          </p>
+          <div class="btn-row">
+            <button id="btnPullupOn" class="btn btn-emerald" onclick="setScopeMode(true)">10 k&Omega; Pull-Up Connected (Clean)</button>
+            <button id="btnPullupOff" class="btn btn-rose" onclick="setScopeMode(false)">Floating Input (EMI False Counts)</button>
+          </div>
+          <div style="font-family:var(--font-mono); font-size:0.84rem; color:var(--accent-cyan);">
+            Actual Physical Coins Passed: <strong id="scopeRealCoins">1</strong> &nbsp;|&nbsp;
+            MCU Registered Count: <strong id="scopeMcuCoins" style="color:var(--accent-emerald);">1</strong>
+          </div>
+          <canvas id="scopeCanvas" width="560" height="220"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 7. COMPLETE UNCOMPRESSED SOURCE CODE ================= -->
+    <section id="source-code" class="panel">
+      <div class="section-header">
+        <div>
+          <h3>7. Complete Uncompressed Firmware (<code>SmartWaterDespenserV1.5.ino</code>)</h3>
+          <p>
+            Full, production-ready Arduino Mega 2560 sketch featuring non-blocking state handling, multi-coin accumulation, credit preservation on bottle rejection, external 10 k&Omega; pull-up hopper sensing, and non-blocking Piezo buzzer audio feedback.
+          </p>
+        </div>
+      </div>
+
+      <div class="code-toolbar">
+        <span style="font-family:var(--font-mono); font-size:0.88rem; color:var(--accent-cyan); font-weight:700;">
+          SmartWaterDespenserV1.5.ino &bull; Complete Sketch
+        </span>
+        <div class="btn-row" style="margin-bottom:0;">
+          <button id="copyCodeBtn" class="btn btn-primary" onclick="copyFirmwareCode()">Copy Full Code</button>
+          <button class="btn btn-emerald" onclick="downloadFirmwareCode()">Download .INO File</button>
+        </div>
+      </div>
+
+      <div class="code-container">
+        <pre id="arduinoCode">#include &lt;Wire.h&gt;
+#include &lt;LiquidCrystal_I2C.h&gt;
+#include &lt;Servo.h&gt;
+
+// ================= LCD 2004 I2C =================
+// Common I2C addresses are 0x27 or 0x3F
+LiquidCrystal_I2C lcd(0x27, 20, 4);
+// SDA - Pin 20 (Dedicated communication header - Top right)
+// SCL - Pin 21 (Dedicated Communication Header - Top right)
+// VCC - 5V
+// Gnd - Gnd
+
+// ================= COIN =================
+#define COIN_PULSE 2
+volatile int pulseCount = 0;
+volatile unsigned long lastPulseTime = 0;
+const unsigned long COIN_TIMEOUT = 1500;
+
+// ================= KEYBOARD =================
+#define KEY1 40
+#define KEY2 41
+#define KEY3 42
+#define KEY4 43
+
+// ================= BUTTONS =================
+#define BTN1 30
+#define BTN2 31
+#define BTN3 32
+
+// ================= LEDS =================
+#define LED1 22
+#define LED2 23
+#define LED3 24
+#define LED_GREEN 33
+#define LED_RED   34
+
+// ================= BUZZER =================
+#define BUZZER_PIN 7
+
+// ================= RELAYS =================
+#define RELAY1 25
+#define RELAY2 26
+#define RELAY3 27
+#define REJECT_RELAY 35
+
+#define RELAY_5PESO 8
+#define RELAY_1PESO 9
+
+// External 10k ohm pull-up resistors connected between each sensor pin and +5V
+#define SENSOR_5PESO 10
+#define SENSOR_1PESO 11
+
+// ================= PLASTIC =================
+#define TRIG_PIN 4
+#define ECHO_PIN 5
+#define PROX_PIN 6
+#define DISTANCE_THRESHOLD 4
+
+#define SERVO_PIN 44
+
+Servo gateServo;
+
+// ================= NON-BLOCKING PIEZO BUZZER SEQUENCER =================
+struct ToneStep {
+  unsigned int frequency; // 0 = silence / pause
+  unsigned long duration; // milliseconds
+};
+
+const int MAX_TONE_STEPS = 8;
+ToneStep buzzerQueue[MAX_TONE_STEPS];
+int buzzerTotalSteps = 0;
+int buzzerCurrentStep = 0;
+unsigned long buzzerStepStart = 0;
+bool buzzerPlaying = false;
+
+// ================= NON-BLOCKING STATE MACHINE =================
+enum SystemState {
+  STATE_IDLE_OR_COIN,
+  STATE_SELECT_AMOUNT,
+  STATE_SELECT_OUTLET,
+  STATE_WAIT_BOTTLE,
+  STATE_VERIFY_BOTTLE,
+  STATE_ACCEPT_GATE,
+  STATE_REJECT_GATE,
+  STATE_DISPENSING,
+  STATE_COMPLETE,
+  STATE_IDLE_TIMEOUT
+};
+
+SystemState currentState = STATE_IDLE_OR_COIN;
+
+// ================= TRANSACTION STATE =================
+int insertedAmount = 0;
+int selectedValue = 0;
+int selectedButton = 0;
+bool keyboardSelected = false;
+
+// ================= RELAY TIMER STATE =================
+bool relayActive = false;
+unsigned long relayStart = 0;
+unsigned long relayDuration = 0;
+
+// ================= HOPPER STATE =================
+bool hopperActive = false;
+bool hopperError = false;
+int fiveTarget = 0;
+int oneTarget = 0;
+int fiveCount = 0;
+int oneCount = 0;
+
+bool lastFiveState = HIGH;
+bool lastOneState  = HIGH;
+
+// ================= NON-BLOCKING TIMERS =================
+unsigned long hopperLastActivity = 0;
+const unsigned long HOPPER_TIMEOUT = 8000; // 8 sec safety cutoff if hopper jams/empties
+
+unsigned long lastUserActivity = 0;
+const unsigned long IDLE_TIMEOUT = 60000;  // 60 sec idle reset if user walks away
+
+unsigned long stateTimer = 0;
+unsigned long uiMessageTimer = 0;
+bool showingTempMessage = false;
+
+// Sub-step counters for non-blocking gate &amp; rejection sequences
+int gateStep = 0;
+int rejectFlashCount = 0;
+bool rejectFlashState = false;
+
+// ===================================================
+void setup() {
+
+  Serial.begin(9600);
+
+  // Initialize LCD 2004
+  lcd.init();
+  lcd.backlight();
+  lcd.clear();
+  lcd.setCursor(0, 1);
+  lcd.print("  System Booting... ");
+  delay(1000);
+
+  pinMode(COIN_PULSE, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(COIN_PULSE), onPulse, FALLING);
+
+  pinMode(KEY1, INPUT_PULLUP);
+  pinMode(KEY2, INPUT_PULLUP);
+  pinMode(KEY3, INPUT_PULLUP);
+  pinMode(KEY4, INPUT_PULLUP);
+
+  pinMode(BTN1, INPUT_PULLUP);
+  pinMode(BTN2, INPUT_PULLUP);
+  pinMode(BTN3, INPUT_PULLUP);
+
+  pinMode(LED1, OUTPUT);
+  pinMode(LED2, OUTPUT);
+  pinMode(LED3, OUTPUT);
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+
+  pinMode(BUZZER_PIN, OUTPUT);
+  noTone(BUZZER_PIN);
+
+  pinMode(RELAY1, OUTPUT);
+  pinMode(RELAY2, OUTPUT);
+  pinMode(RELAY3, OUTPUT);
+  pinMode(REJECT_RELAY, OUTPUT);
+
+  pinMode(RELAY_5PESO, OUTPUT);
+  pinMode(RELAY_1PESO, OUTPUT);
+
+  // Configured as INPUT because external 10k pull-up resistors hold lines HIGH
+  pinMode(SENSOR_5PESO, INPUT);
+  pinMode(SENSOR_1PESO, INPUT);
+
+  digitalWrite(RELAY1, HIGH);
+  digitalWrite(RELAY2, HIGH);
+  digitalWrite(RELAY3, HIGH);
+  digitalWrite(REJECT_RELAY, HIGH);
+  digitalWrite(RELAY_5PESO, HIGH);
+  digitalWrite(RELAY_1PESO, HIGH);
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(PROX_PIN, INPUT_PULLUP);
+
+  gateServo.attach(SERVO_PIN);
+  gateServo.write(90);
+
+  resetSystem(true);
+}
+
+// ===================================================
+void loop() {
+
+  unsigned long now = millis();
+
+  // Always update the non-blocking piezo buzzer sequencer
+  updateBuzzer(now);
+
+  // Safely copy volatile interrupt variables
+  int currentPulses;
+  unsigned long currentLastPulse;
+  noInterrupts();
+  currentPulses = pulseCount;
+  currentLastPulse = lastPulseTime;
+  interrupts();
+
+  // ===== MULTI-COIN ACCUMULATION (Allowed prior to bottle wait stage) =====
+  if (currentPulses &gt; 0 &amp;&amp;
+      (now - currentLastPulse &gt; COIN_TIMEOUT) &amp;&amp;
+      (currentState == STATE_IDLE_OR_COIN ||
+       currentState == STATE_SELECT_AMOUNT ||
+       currentState == STATE_SELECT_OUTLET)) {
+
+    int addedCoins = 0;
+    noInterrupts();
+    addedCoins = pulseCount;
+    pulseCount = 0;
+    interrupts();
+
+    insertedAmount += addedCoins;
+    lastUserActivity = now;
+    showingTempMessage = false;
+
+    playCoinChime();
+
+    Serial.print("Coins Added: P");
+    Serial.print(addedCoins);
+    Serial.print(" | Total Inserted: P");
+    Serial.println(insertedAmount);
+
+    digitalWrite(LED1, HIGH);
+    digitalWrite(LED2, HIGH);
+    digitalWrite(LED3, HIGH);
+
+    if (insertedAmount == 1) {
+      selectedValue = 1;
+      keyboardSelected = true;
+      currentState = STATE_SELECT_OUTLET;
+      Serial.println("1 peso -&gt; Skip keyboard");
+
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("Inserted: P1");
+      lcd.setCursor(0, 1);
+      lcd.print("Selected: P1 (Auto)");
+      lcd.setCursor(0, 2);
+      lcd.print("Choose Water Outlet:");
+      lcd.setCursor(0, 3);
+      lcd.print("Press BTN 1, 2, or 3");
+    } else {
+      // If user inserts additional coins after an initial P1 auto-select,
+      // unlock the keypad so they can choose up to their new total.
+      keyboardSelected = false;
+      selectedValue = 0;
+      currentState = STATE_SELECT_AMOUNT;
+
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print("Inserted: P");
+      lcd.print(insertedAmount);
+      lcd.setCursor(0, 1);
+      lcd.print("Select Amount:");
+      lcd.setCursor(0, 2);
+      lcd.print("Press Keypad 1 - 4");
+      lcd.setCursor(0, 3);
+      lcd.print("(Max: P");
+      lcd.print(insertedAmount &gt; 4 ? 4 : insertedAmount);
+      lcd.print(")");
+    }
+  }
+
+  // ===== CLEAR TEMPORARY KEYPAD WARNING MESSAGE NON-BLOCKINGLY =====
+  if (showingTempMessage &amp;&amp; currentState == STATE_SELECT_AMOUNT &amp;&amp; (now - uiMessageTimer &gt;= 800)) {
+    showingTempMessage = false;
+    lcd.setCursor(0, 3);
+    lcd.print("(Max: P");
+    lcd.print(insertedAmount &gt; 4 ? 4 : insertedAmount);
+    lcd.print(")            ");
+  }
+
+  // ===== IDLE TIMEOUT SAFEGUARD =====
+  if (insertedAmount &gt; 0 &amp;&amp;
+      (currentState == STATE_SELECT_AMOUNT ||
+       currentState == STATE_SELECT_OUTLET ||
+       currentState == STATE_WAIT_BOTTLE ||
+       currentState == STATE_VERIFY_BOTTLE) &amp;&amp;
+      (now - lastUserActivity &gt; IDLE_TIMEOUT)) {
+
+    Serial.println("Idle timeout reached. Resetting system...");
+    playTimeoutBeep();
+
+    lcd.clear();
+    lcd.setCursor(0, 1);
+    lcd.print("   IDLE TIMEOUT!    ");
+    lcd.setCursor(0, 2);
+    lcd.print("  Resetting System  ");
+    stateTimer = now;
+    currentState = STATE_IDLE_TIMEOUT;
+  }
+
+  // ===== MAIN NON-BLOCKING STATE MACHINE =====
+  switch (currentState) {
+
+    case STATE_IDLE_OR_COIN:
+      // Waiting for coin pulses handled above
+      break;
+
+    case STATE_SELECT_AMOUNT:
+      if (digitalRead(KEY1) == LOW) selectKey(1);
+      else if (digitalRead(KEY2) == LOW) selectKey(2);
+      else if (digitalRead(KEY3) == LOW) selectKey(3);
+      else if (digitalRead(KEY4) == LOW) selectKey(4);
+      break;
+
+    case STATE_SELECT_OUTLET:
+      if (digitalRead(BTN1) == LOW) selectButton(1);
+      else if (digitalRead(BTN2) == LOW) selectButton(2);
+      else if (digitalRead(BTN3) == LOW) selectButton(3);
+      break;
+
+    case STATE_WAIT_BOTTLE: {
+      long distance = readUltrasonic();
+      if (distance &gt; 0 &amp;&amp; distance &lt;= DISTANCE_THRESHOLD) {
+        Serial.println("Object detected. Confirming 2 sec...");
+        playDetectTick();
+
+        lcd.setCursor(0, 2);
+        lcd.print("Object Detected!    ");
+        lcd.setCursor(0, 3);
+        lcd.print("Verifying bottle... ");
+        stateTimer = now;
+        lastUserActivity = now;
+        currentState = STATE_VERIFY_BOTTLE;
+      }
+      break;
+    }
+
+    case STATE_VERIFY_BOTTLE: {
+      // Continuously ensure bottle stays within threshold during 2-second verification
+      long distance = readUltrasonic();
+      if (!(distance &gt; 0 &amp;&amp; distance &lt;= DISTANCE_THRESHOLD)) {
+        Serial.println("Bottle removed early.");
+        playErrorBeep();
+        showWaitBottleScreen();
+        currentState = STATE_WAIT_BOTTLE;
+        break;
+      }
+
+      if (now - stateTimer &gt;= 2000) {
+        bool proxDetected = (digitalRead(PROX_PIN) == LOW);
+        if (proxDetected) {
+          Serial.println("ACCEPTED");
+          startAcceptSequence();
+        } else {
+          Serial.println("REJECTED - Credit Preserved");
+          startRejectSequence();
+        }
+      }
+      break;
+    }
+
+    case STATE_ACCEPT_GATE:
+      // Non-blocking servo sequence: 180 (1s) -&gt; 0 (1s) -&gt; 90 -&gt; Start dispensing
+      if (gateStep == 0 &amp;&amp; (now - stateTimer &gt;= 1000)) {
+        gateServo.write(0);
+        stateTimer = now;
+        gateStep = 1;
+      } else if (gateStep == 1 &amp;&amp; (now - stateTimer &gt;= 1000)) {
+        gateServo.write(90);
+        digitalWrite(LED_GREEN, LOW);
+        beginWaterAndChange();
+      }
+      break;
+
+    case STATE_REJECT_GATE:
+      // Step 0: Flash LED_RED, REJECT_RELAY, and Piezo Buzzer 6 times (250ms ON / 250ms OFF)
+      if (gateStep == 0) {
+        if (now - stateTimer &gt;= 250) {
+          stateTimer = now;
+          rejectFlashState = !rejectFlashState;
+          if (rejectFlashState) {
+            digitalWrite(LED_RED, HIGH);
+            digitalWrite(REJECT_RELAY, LOW);
+            tone(BUZZER_PIN, 420);
+          } else {
+            digitalWrite(LED_RED, LOW);
+            digitalWrite(REJECT_RELAY, HIGH);
+            noTone(BUZZER_PIN);
+            rejectFlashCount++;
+            if (rejectFlashCount &gt;= 6) {
+              gateServo.write(0);
+              gateStep = 1;
+            }
+          }
+        }
+      }
+      // Step 1: Hold gate at 0 deg for 1000ms, then move to 180 deg
+      else if (gateStep == 1 &amp;&amp; (now - stateTimer &gt;= 1000)) {
+        gateServo.write(180);
+        stateTimer = now;
+        gateStep = 2;
+      }
+      // Step 2: Hold gate at 180 deg for 1000ms, return to 90 deg, and PRESERVE CREDIT
+      else if (gateStep == 2 &amp;&amp; (now - stateTimer &gt;= 1000)) {
+        gateServo.write(90);
+        lastUserActivity = now;
+        showWaitBottleScreen();
+        lcd.setCursor(0, 3);
+        lcd.print("Retry valid bottle! ");
+        currentState = STATE_WAIT_BOTTLE;
+      }
+      break;
+
+    case STATE_DISPENSING:
+      // 1. Water solenoid valve timer
+      if (relayActive &amp;&amp; (now - relayStart &gt;= relayDuration)) {
+        digitalWrite(RELAY1, HIGH);
+        digitalWrite(RELAY2, HIGH);
+        digitalWrite(RELAY3, HIGH);
+        relayActive = false;
+
+        playWaterDoneBeep();
+
+        lcd.setCursor(0, 2);
+        lcd.print("Water Done!         ");
+      }
+
+      // 2. Non-blocking coin hopper control
+      if (hopperActive) {
+        // 5-peso hopper
+        if (fiveCount &lt; fiveTarget) {
+          bool current = digitalRead(SENSOR_5PESO);
+          if (lastFiveState == HIGH &amp;&amp; current == LOW) {
+            fiveCount++;
+            hopperLastActivity = now;
+            Serial.print("5 peso count: ");
+            Serial.println(fiveCount);
+          }
+          lastFiveState = current;
+
+          if (fiveCount &gt;= fiveTarget) {
+            digitalWrite(RELAY_5PESO, HIGH);
+          } else {
+            digitalWrite(RELAY_5PESO, LOW);
+          }
+        }
+
+        // 1-peso hopper
+        if (oneCount &lt; oneTarget) {
+          bool current = digitalRead(SENSOR_1PESO);
+          if (lastOneState == HIGH &amp;&amp; current == LOW) {
+            oneCount++;
+            hopperLastActivity = now;
+            Serial.print("1 peso count: ");
+            Serial.println(oneCount);
+          }
+          lastOneState = current;
+
+          if (oneCount &gt;= oneTarget) {
+            digitalWrite(RELAY_1PESO, HIGH);
+          } else {
+            digitalWrite(RELAY_1PESO, LOW);
+          }
+        }
+
+        // Check normal hopper completion
+        if (fiveCount &gt;= fiveTarget &amp;&amp; oneCount &gt;= oneTarget) {
+          hopperActive = false;
+          digitalWrite(RELAY_5PESO, HIGH);
+          digitalWrite(RELAY_1PESO, HIGH);
+
+          lcd.setCursor(0, 3);
+          lcd.print("Change Complete!    ");
+        }
+        // Safety timeout protection if hopper is empty or jammed
+        else if (now - hopperLastActivity &gt; HOPPER_TIMEOUT) {
+          Serial.println("ERROR: Hopper timeout (empty or jammed). Stopping hoppers.");
+          hopperActive = false;
+          hopperError = true;
+          digitalWrite(RELAY_5PESO, HIGH);
+          digitalWrite(RELAY_1PESO, HIGH);
+
+          playHopperAlarm();
+
+          lcd.setCursor(0, 3);
+          lcd.print("HOPPER ERR! Call Op.");
+        }
+      }
+
+      // 3. Transition to completion once both water and change have finished
+      if (!relayActive &amp;&amp; !hopperActive) {
+        stateTimer = now;
+        currentState = STATE_COMPLETE;
+
+        lcd.clear();
+        if (hopperError) {
+          playHopperAlarm();
+          lcd.setCursor(0, 0);
+          lcd.print("   HOPPER ERROR!    ");
+          lcd.setCursor(0, 1);
+          lcd.print("Empty or Jammed Coin");
+          lcd.setCursor(0, 2);
+          lcd.print("Please contact staff");
+          lcd.setCursor(0, 3);
+          lcd.print("for unpaid change.  ");
+        } else {
+          playThankYouMelody();
+          lcd.setCursor(0, 1);
+          lcd.print("   THANK YOU FOR    ");
+          lcd.setCursor(0, 2);
+          lcd.print("  USING OUR SYSTEM  ");
+        }
+      }
+      break;
+
+    case STATE_COMPLETE:
+      if (now - stateTimer &gt;= (hopperError ? 3500 : 1500)) {
+        resetSystem(false);
+      }
+      break;
+
+    case STATE_IDLE_TIMEOUT:
+      if (now - stateTimer &gt;= 2000) {
+        resetSystem(false);
+      }
+      break;
+  }
+}
+
+// ===================================================
+void selectKey(int val) {
+  unsigned long now = millis();
+
+  if (val &gt; insertedAmount) {
+    if (!showingTempMessage) {
+      Serial.print("Insufficient balance for value: ");
+      Serial.println(val);
+      playErrorBeep();
+      lcd.setCursor(0, 3);
+      lcd.print("Insufficient funds! ");
+    }
+    showingTempMessage = true;
+    uiMessageTimer = now;
+    lastUserActivity = now;
+    return;
+  }
+
+  playKeyBeep();
+
+  showingTempMessage = false;
+  keyboardSelected = true;
+  selectedValue = val;
+  lastUserActivity = now;
+  currentState = STATE_SELECT_OUTLET;
+
+  Serial.print("Keyboard Selected: ");
+  Serial.println(val);
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Paid: P");
+  lcd.print(insertedAmount);
+  lcd.print(" | Sel: P");
+  lcd.print(selectedValue);
+  lcd.setCursor(0, 1);
+  lcd.print("Change: P");
+  lcd.print(insertedAmount - selectedValue);
+  lcd.setCursor(0, 2);
+  lcd.print("Choose Water Outlet:");
+  lcd.setCursor(0, 3);
+  lcd.print("Press BTN 1, 2, or 3");
+}
+
+// ===================================================
+void selectButton(int btn) {
+  playKeyBeep();
+
+  selectedButton = btn;
+  lastUserActivity = millis();
+  currentState = STATE_WAIT_BOTTLE;
+
+  digitalWrite(LED1, LOW);
+  digitalWrite(LED2, LOW);
+  digitalWrite(LED3, LOW);
+
+  if (btn == 1) digitalWrite(LED1, HIGH);
+  if (btn == 2) digitalWrite(LED2, HIGH);
+  if (btn == 3) digitalWrite(LED3, HIGH);
+
+  Serial.println("Waiting for object...");
+  showWaitBottleScreen();
+}
+
+// ===================================================
+void showWaitBottleScreen() {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Outlet ");
+  lcd.print(selectedButton);
+  lcd.print(" | Amt: P");
+  lcd.print(selectedValue);
+  lcd.setCursor(0, 1);
+  lcd.print("Change: P");
+  lcd.print(insertedAmount - selectedValue);
+  lcd.setCursor(0, 2);
+  lcd.print("Place bottle &lt;= 4cm ");
+  lcd.setCursor(0, 3);
+  lcd.print("Waiting for bottle..");
+}
+
+// ===================================================
+void startAcceptSequence() {
+  playAcceptMelody();
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("  BOTTLE ACCEPTED!  ");
+  lcd.setCursor(0, 1);
+  lcd.print("Opening Gate...     ");
+
+  digitalWrite(LED_GREEN, HIGH);
+  gateServo.write(180);
+
+  gateStep = 0;
+  stateTimer = millis();
+  currentState = STATE_ACCEPT_GATE;
+}
+
+// ===================================================
+void beginWaterAndChange() {
+  unsigned long now = millis();
+
+  // Start selected relay timer
+  relayDuration = 3000UL * selectedValue;
+  relayStart = now;
+  relayActive = true;
+
+  if (selectedButton == 1) digitalWrite(RELAY1, LOW);
+  if (selectedButton == 2) digitalWrite(RELAY2, LOW);
+  if (selectedButton == 3) digitalWrite(RELAY3, LOW);
+
+  // Setup hopper targets
+  int change = insertedAmount - selectedValue;
+
+  fiveTarget = change / 5;
+  oneTarget  = change % 5;
+
+  fiveCount = 0;
+  oneCount  = 0;
+  hopperError = false;
+
+  lastFiveState = digitalRead(SENSOR_5PESO);
+  lastOneState  = digitalRead(SENSOR_1PESO);
+
+  hopperActive = (change &gt; 0);
+  if (hopperActive) {
+    hopperLastActivity = now;
+  }
+
+  currentState = STATE_DISPENSING;
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Dispensing Outlet ");
+  lcd.print(selectedButton);
+  lcd.setCursor(0, 1);
+  lcd.print("Amount: P");
+  lcd.print(selectedValue);
+  lcd.print(" (");
+  lcd.print(selectedValue * 3);
+  lcd.print("s)");
+  lcd.setCursor(0, 2);
+  lcd.print("Water: Running...   ");
+  lcd.setCursor(0, 3);
+  if (change &gt; 0) {
+    lcd.print("Change: P");
+    lcd.print(change);
+    lcd.print(" (5s:");
+    lcd.print(fiveTarget);
+    lcd.print(" 1s:");
+    lcd.print(oneTarget);
+    lcd.print(")");
+  } else {
+    lcd.print("Change: None        ");
+  }
+}
+
+// ===================================================
+void startRejectSequence() {
+  // Stop any queued melody so the rejection alarm runs cleanly in sync with LED_RED
+  stopBuzzer();
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("  BOTTLE REJECTED!  ");
+  lcd.setCursor(0, 1);
+  lcd.print("Invalid Material    ");
+  lcd.setCursor(0, 2);
+  lcd.print("Credit Saved: P");
+  lcd.print(insertedAmount);
+  lcd.setCursor(0, 3);
+  lcd.print("Returning Gate...   ");
+
+  digitalWrite(LED_RED, HIGH);
+  digitalWrite(REJECT_RELAY, LOW);
+  tone(BUZZER_PIN, 420);
+
+  rejectFlashCount = 0;
+  rejectFlashState = true;
+  gateStep = 0;
+  stateTimer = millis();
+  currentState = STATE_REJECT_GATE;
+}
+
+// ===================================================
+long readUltrasonic() {
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(TRIG_PIN, LOW);
+
+  long duration = pulseIn(ECHO_PIN, HIGH, 25000);
+  if (duration == 0) return -1;
+
+  return duration * 0.034 / 2;
+}
+
+// ===================================================
+void resetSystem(bool playBootSound) {
+  noInterrupts();
+  pulseCount = 0;
+  interrupts();
+
+  insertedAmount = 0;
+  selectedValue = 0;
+  selectedButton = 0;
+  keyboardSelected = false;
+
+  relayActive = false;
+  hopperActive = false;
+  hopperError = false;
+  showingTempMessage = false;
+
+  gateStep = 0;
+  rejectFlashCount = 0;
+  rejectFlashState = false;
+
+  currentState = STATE_IDLE_OR_COIN;
+
+  digitalWrite(LED1, LOW);
+  digitalWrite(LED2, LOW);
+  digitalWrite(LED3, LOW);
+  digitalWrite(LED_GREEN, LOW);
+  digitalWrite(LED_RED, LOW);
+
+  digitalWrite(RELAY1, HIGH);
+  digitalWrite(RELAY2, HIGH);
+  digitalWrite(RELAY3, HIGH);
+  digitalWrite(REJECT_RELAY, HIGH);
+  digitalWrite(RELAY_5PESO, HIGH);
+  digitalWrite(RELAY_1PESO, HIGH);
+
+  if (playBootSound) {
+    playBootMelody();
+  }
+
+  Serial.println("Waiting for coin...");
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("SMART WATER VENDING ");
+  lcd.setCursor(0, 1);
+  lcd.print("Please insert coin  ");
+  lcd.setCursor(0, 2);
+  lcd.print("P1=3s P2=6s P3=9s 4=12");
+  lcd.setCursor(0, 3);
+  lcd.print("Status: READY       ");
+}
+
+// ===================================================
+void onPulse() {
+  pulseCount++;
+  lastPulseTime = millis();
+}
+
+// ===================================================
+// NON-BLOCKING PIEZO BUZZER ENGINE &amp; SOUND PROFILES
+// ===================================================
+void startBuzzerSequence(const ToneStep* steps, int count) {
+  if (count &lt;= 0) return;
+  if (count &gt; MAX_TONE_STEPS) count = MAX_TONE_STEPS;
+
+  for (int i = 0; i &lt; count; i++) {
+    buzzerQueue[i] = steps[i];
+  }
+
+  buzzerTotalSteps = count;
+  buzzerCurrentStep = 0;
+  buzzerStepStart = millis();
+  buzzerPlaying = true;
+
+  if (buzzerQueue[0].frequency &gt; 0) {
+    tone(BUZZER_PIN, buzzerQueue[0].frequency);
+  } else {
+    noTone(BUZZER_PIN);
+  }
+}
+
+void stopBuzzer() {
+  buzzerPlaying = false;
+  buzzerTotalSteps = 0;
+  buzzerCurrentStep = 0;
+  noTone(BUZZER_PIN);
+}
+
+void updateBuzzer(unsigned long now) {
+  if (!buzzerPlaying) return;
+
+  if (now - buzzerStepStart &gt;= buzzerQueue[buzzerCurrentStep].duration) {
+    buzzerCurrentStep++;
+    if (buzzerCurrentStep &gt;= buzzerTotalSteps) {
+      stopBuzzer();
+    } else {
+      buzzerStepStart = now;
+      if (buzzerQueue[buzzerCurrentStep].frequency &gt; 0) {
+        tone(BUZZER_PIN, buzzerQueue[buzzerCurrentStep].frequency);
+      } else {
+        noTone(BUZZER_PIN);
+      }
+    }
+  }
+}
+
+void playBootMelody() {
+  const ToneStep seq[] = {
+    {523, 90},  // C5
+    {0,   30},
+    {659, 90},  // E5
+    {0,   30},
+    {784, 140}  // G5
+  };
+  startBuzzerSequence(seq, 5);
+}
+
+void playCoinChime() {
+  const ToneStep seq[] = {
+    {1319, 70}, // E6
+    {0,    40},
+    {1760, 110} // A6
+  };
+  startBuzzerSequence(seq, 3);
+}
+
+void playKeyBeep() {
+  const ToneStep seq[] = {
+    {1400, 65}
+  };
+  startBuzzerSequence(seq, 1);
+}
+
+void playDetectTick() {
+  const ToneStep seq[] = {
+    {1050, 50}
+  };
+  startBuzzerSequence(seq, 1);
+}
+
+void playErrorBeep() {
+  const ToneStep seq[] = {
+    {310, 110},
+    {0,   60},
+    {260, 140}
+  };
+  startBuzzerSequence(seq, 3);
+}
+
+void playAcceptMelody() {
+  const ToneStep seq[] = {
+    {1047, 80},  // C6
+    {0,    25},
+    {1319, 80},  // E6
+    {0,    25},
+    {1568, 150}  // G6
+  };
+  startBuzzerSequence(seq, 5);
+}
+
+void playWaterDoneBeep() {
+  const ToneStep seq[] = {
+    {1319, 90},  // E6
+    {0,    40},
+    {1047, 130}  // C6
+  };
+  startBuzzerSequence(seq, 3);
+}
+
+void playHopperAlarm() {
+  const ToneStep seq[] = {
+    {950, 150},
+    {450, 150},
+    {950, 150},
+    {450, 150},
+    {950, 150},
+    {450, 200}
+  };
+  startBuzzerSequence(seq, 6);
+}
+
+void playThankYouMelody() {
+  const ToneStep seq[] = {
+    {1047, 80},  // C6
+    {0,    25},
+    {1319, 80},  // E6
+    {0,    25},
+    {1568, 80},  // G6
+    {0,    25},
+    {2093, 180}  // C7
+  };
+  startBuzzerSequence(seq, 7);
+}
+
+void playTimeoutBeep() {
+  const ToneStep seq[] = {
+    {880, 120},  // A5
+    {0,   40},
+    {659, 120},  // E5
+    {0,   40},
+    {440, 200}   // A4
+  };
+  startBuzzerSequence(seq, 5);
+}</pre>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer>
+    <div class="footer-inner">
+      <div class="powered-by">Powered by: <span>DeskBhuddy | IT solutions.</span></div>
+      <div class="footer-sub">
+        Smart Reverse-Vending Water Dispenser Engineering Portal &bull; Firmware Architecture v1.5 &bull; ATmega2560 Embedded Documentation
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= JAVASCRIPT INTERACTIVITY ================= -->
+  <script>
+    // ================= 1. WEB AUDIO API PIEZO BUZZER SYNTHESIZER =================
+    let audioCtx = null;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playToneSequence(steps) {
+      ensureAudioContext();
+      let offsetTime = audioCtx.currentTime;
+
+      steps.forEach(step => {
+        const durSec = step.duration / 1000;
+        if (step.freq > 0) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square'; // Piezo buzzer square wave timbre
+          osc.frequency.setValueAtTime(step.freq, offsetTime);
+
+          gain.gain.setValueAtTime(0.08, offsetTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, offsetTime + durSec);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(offsetTime);
+          osc.stop(offsetTime + durSec);
+        }
+        offsetTime += durSec;
+      });
+    }
+
+    const SOUND_PROFILES = {
+      boot: [
+        { freq: 523, duration: 90 }, { freq: 0, duration: 30 },
+        { freq: 659, duration: 90 }, { freq: 0, duration: 30 },
+        { freq: 784, duration: 140 }
+      ],
+      coin: [
+        { freq: 1319, duration: 70 }, { freq: 0, duration: 40 },
+        { freq: 1760, duration: 110 }
+      ],
+      key: [
+        { freq: 1400, duration: 65 }
+      ],
+      detect: [
+        { freq: 1050, duration: 50 }
+      ],
+      error: [
+        { freq: 310, duration: 110 }, { freq: 0, duration: 60 },
+        { freq: 260, duration: 140 }
+      ],
+      accept: [
+        { freq: 1047, duration: 80 }, { freq: 0, duration: 25 },
+        { freq: 1319, duration: 80 }, { freq: 0, duration: 25 },
+        { freq: 1568, duration: 150 }
+      ],
+      reject: [
+        { freq: 420, duration: 250 }, { freq: 0, duration: 250 },
+        { freq: 420, duration: 250 }, { freq: 0, duration: 250 },
+        { freq: 420, duration: 250 }, { freq: 0, duration: 250 }
+      ],
+      waterDone: [
+        { freq: 1319, duration: 90 }, { freq: 0, duration: 40 },
+        { freq: 1047, duration: 130 }
+      ],
+      hopperAlarm: [
+        { freq: 950, duration: 150 }, { freq: 450, duration: 150 },
+        { freq: 950, duration: 150 }, { freq: 450, duration: 150 },
+        { freq: 950, duration: 150 }, { freq: 450, duration: 200 }
+      ],
+      thankYou: [
+        { freq: 1047, duration: 80 }, { freq: 0, duration: 25 },
+        { freq: 1319, duration: 80 }, { freq: 0, duration: 25 },
+        { freq: 1568, duration: 80 }, { freq: 0, duration: 25 },
+        { freq: 2093, duration: 180 }
+      ]
+    };
+
+    function playSoundProfile(name) {
+      if (SOUND_PROFILES[name]) {
+        playToneSequence(SOUND_PROFILES[name]);
+      }
+    }
+
+    // ================= 2. INTERACTIVE MACHINE SIMULATOR =================
+    let sim = {
+      state: 'STATE_IDLE_OR_COIN',
+      inserted: 0,
+      selected: 0,
+      outlet: 0,
+      timers: []
+    };
+
+    function clearSimTimers() {
+      sim.timers.forEach(id => clearTimeout(id));
+      sim.timers = [];
+    }
+
+    function setLcdLines(l0, l1, l2, l3) {
+      const pad = s => (s + '                    ').slice(0, 20);
+      document.getElementById('simLcd').textContent =
+        pad(l0) + '\n' + pad(l1) + '\n' + pad(l2) + '\n' + pad(l3);
+    }
+
+    function setLed(id, cls) {
+      const el = document.getElementById(id);
+      el.className = 'led-dot' + (cls ? ' ' + cls : '');
+    }
+
+    function updateTelemetry(servoText, hopperText) {
+      document.getElementById('teleState').textContent = sim.state;
+      document.getElementById('teleMoney').textContent = `\u20B1${sim.inserted} / \u20B1${sim.selected}`;
+      if (servoText) document.getElementById('teleServo').textContent = servoText;
+      if (hopperText) document.getElementById('teleHopper').textContent = hopperText;
+    }
+
+    function simReset(withSound) {
+      clearSimTimers();
+      sim.state = 'STATE_IDLE_OR_COIN';
+      sim.inserted = 0;
+      sim.selected = 0;
+      sim.outlet = 0;
+
+      setLed('led1Dot', '');
+      setLed('led2Dot', '');
+      setLed('led3Dot', '');
+      setLed('ledGreenDot', '');
+      setLed('ledRedDot', '');
+
+      document.getElementById('distSlider').value = 15;
+      document.getElementById('distVal').textContent = '15 cm';
+
+      setLcdLines(
+        'SMART WATER VENDING ',
+        'Please insert coin  ',
+        'P1=3s P2=6s P3=9s 4=12',
+        'Status: READY       '
+      );
+      updateTelemetry('90\u00B0 (Neutral)', '\u20B15: 0/0 | \u20B11: 0/0');
+      if (withSound) playSoundProfile('boot');
+    }
+
+    function simInsertCoin(amount) {
+      if (sim.state !== 'STATE_IDLE_OR_COIN' &&
+          sim.state !== 'STATE_SELECT_AMOUNT' &&
+          sim.state !== 'STATE_SELECT_OUTLET') {
+        return;
+      }
+
+      sim.inserted += amount;
+      playSoundProfile('coin');
+
+      setLed('led1Dot', 'on-blue');
+      setLed('led2Dot', 'on-blue');
+      setLed('led3Dot', 'on-blue');
+
+      if (sim.inserted === 1) {
+        sim.selected = 1;
+        sim.state = 'STATE_SELECT_OUTLET';
+        setLcdLines(
+          'Inserted: P1',
+          'Selected: P1 (Auto)',
+          'Choose Water Outlet:',
+          'Press BTN 1, 2, or 3'
+        );
+      } else {
+        sim.selected = 0;
+        sim.state = 'STATE_SELECT_AMOUNT';
+        const maxVal = sim.inserted > 4 ? 4 : sim.inserted;
+        setLcdLines(
+          `Inserted: P${sim.inserted}`,
+          'Select Amount:',
+          'Press Keypad 1 - 4',
+          `(Max: P${maxVal})`
+        );
+      }
+      updateTelemetry(null, null);
+    }
+
+    function simPressKey(val) {
+      if (sim.state !== 'STATE_SELECT_AMOUNT') return;
+      if (val > sim.inserted) {
+        playSoundProfile('error');
+        const maxVal = sim.inserted > 4 ? 4 : sim.inserted;
+        setLcdLines(
+          `Inserted: P${sim.inserted}`,
+          'Select Amount:',
+          'Press Keypad 1 - 4',
+          'Insufficient funds! '
+        );
+        sim.timers.push(setTimeout(() => {
+          if (sim.state === 'STATE_SELECT_AMOUNT') {
+            setLcdLines(
+              `Inserted: P${sim.inserted}`,
+              'Select Amount:',
+              'Press Keypad 1 - 4',
+              `(Max: P${maxVal})`
+            );
+          }
+        }, 800));
+        return;
+      }
+
+      playSoundProfile('key');
+      sim.selected = val;
+      sim.state = 'STATE_SELECT_OUTLET';
+      setLcdLines(
+        `Paid: P${sim.inserted} | Sel: P${sim.selected}`,
+        `Change: P${sim.inserted - sim.selected}`,
+        'Choose Water Outlet:',
+        'Press BTN 1, 2, or 3'
+      );
+      updateTelemetry(null, null);
+    }
+
+    function simPressOutlet(btn) {
+      if (sim.state !== 'STATE_SELECT_OUTLET') return;
+      playSoundProfile('key');
+      sim.outlet = btn;
+      sim.state = 'STATE_WAIT_BOTTLE';
+
+      setLed('led1Dot', btn === 1 ? 'on-blue' : '');
+      setLed('led2Dot', btn === 2 ? 'on-blue' : '');
+      setLed('led3Dot', btn === 3 ? 'on-blue' : '');
+
+      setLcdLines(
+        `Outlet ${sim.outlet} | Amt: P${sim.selected}`,
+        `Change: P${sim.inserted - sim.selected}`,
+        'Place bottle <= 4cm ',
+        'Waiting for bottle..'
+      );
+      updateTelemetry(null, null);
+    }
+
+    function simUpdateDistance(val) {
+      const dist = parseInt(val, 10);
+      document.getElementById('distVal').textContent = `${dist} cm`;
+
+      if (sim.state === 'STATE_WAIT_BOTTLE' && dist <= 4) {
+        playSoundProfile('detect');
+        sim.state = 'STATE_VERIFY_BOTTLE';
+        setLcdLines(
+          `Outlet ${sim.outlet} | Amt: P${sim.selected}`,
+          `Change: P${sim.inserted - sim.selected}`,
+          'Object Detected!    ',
+          'Verifying bottle... '
+        );
+        updateTelemetry(null, null);
+
+        sim.timers.push(setTimeout(() => {
+          const currentDist = parseInt(document.getElementById('distSlider').value, 10);
+          if (sim.state !== 'STATE_VERIFY_BOTTLE') return;
+
+          if (currentDist > 4) {
+            playSoundProfile('error');
+            sim.state = 'STATE_WAIT_BOTTLE';
+            setLcdLines(
+              `Outlet ${sim.outlet} | Amt: P${sim.selected}`,
+              `Change: P${sim.inserted - sim.selected}`,
+              'Place bottle <= 4cm ',
+              'Waiting for bottle..'
+            );
+            updateTelemetry(null, null);
+            return;
+          }
+
+          const isValidPlastic = document.getElementById('proxCheck').checked;
+          if (isValidPlastic) {
+            runSimAccept();
+          } else {
+            runSimReject();
+          }
+        }, 1600));
+      }
+    }
+
+    function runSimAccept() {
+      sim.state = 'STATE_ACCEPT_GATE';
+      playSoundProfile('accept');
+      setLed('ledGreenDot', 'on-green');
+      setLcdLines(
+        '  BOTTLE ACCEPTED!  ',
+        'Opening Gate...     ',
+        '',
+        ''
+      );
+      updateTelemetry('180\u00B0 (Accept Chute)', null);
+
+      sim.timers.push(setTimeout(() => {
+        updateTelemetry('0\u00B0 (Clear Sweep)', null);
+      }, 800));
+
+      sim.timers.push(setTimeout(() => {
+        setLed('ledGreenDot', '');
+        updateTelemetry('90\u00B0 (Neutral)', null);
+        runSimDispensing();
+      }, 1600));
+    }
+
+    function runSimReject() {
+      sim.state = 'STATE_REJECT_GATE';
+      playSoundProfile('reject');
+      setLed('ledRedDot', 'on-red');
+      setLcdLines(
+        '  BOTTLE REJECTED!  ',
+        'Invalid Material    ',
+        `Credit Saved: P${sim.inserted}`,
+        'Returning Gate...   '
+      );
+      updateTelemetry('0\u00B0 (Reject Chute)', null);
+
+      sim.timers.push(setTimeout(() => {
+        updateTelemetry('180\u00B0 (Eject Sweep)', null);
+      }, 1200));
+
+      sim.timers.push(setTimeout(() => {
+        setLed('ledRedDot', '');
+        sim.state = 'STATE_WAIT_BOTTLE';
+        document.getElementById('distSlider').value = 15;
+        document.getElementById('distVal').textContent = '15 cm';
+        setLcdLines(
+          `Outlet ${sim.outlet} | Amt: P${sim.selected}`,
+          `Change: P${sim.inserted - sim.selected}`,
+          'Place bottle <= 4cm ',
+          'Retry valid bottle! '
+        );
+        updateTelemetry('90\u00B0 (Neutral)', null);
+      }, 2200));
+    }
+
+    function runSimDispensing() {
+      sim.state = 'STATE_DISPENSING';
+      const change = sim.inserted - sim.selected;
+      const fiveT = Math.floor(change / 5);
+      const oneT = change % 5;
+      const waterSec = sim.selected * 3;
+
+      setLcdLines(
+        `Dispensing Outlet ${sim.outlet}`,
+        `Amount: P${sim.selected} (${waterSec}s)`,
+        'Water: Running...   ',
+        change > 0 ? `Change: P${change} (5s:${fiveT} 1s:${oneT})` : 'Change: None        '
+      );
+      updateTelemetry('90\u00B0 (Neutral)', `\u20B15: ${fiveT}/${fiveT} | \u20B11: ${oneT}/${oneT}`);
+
+      sim.timers.push(setTimeout(() => {
+        playSoundProfile('waterDone');
+        setLcdLines(
+          `Dispensing Outlet ${sim.outlet}`,
+          `Amount: P${sim.selected} (${waterSec}s)`,
+          'Water Done!         ',
+          change > 0 ? 'Change Complete!    ' : 'Change: None        '
+        );
+      }, 2500));
+
+      sim.timers.push(setTimeout(() => {
+        sim.state = 'STATE_COMPLETE';
+        playSoundProfile('thankYou');
+        setLcdLines(
+          '',
+          '   THANK YOU FOR    ',
+          '  USING OUR SYSTEM  ',
+          ''
+        );
+        updateTelemetry('90\u00B0 (Neutral)', null);
+      }, 3600));
+
+      sim.timers.push(setTimeout(() => {
+        simReset(false);
+      }, 5200));
+    }
+
+    // ================= 3. SCHEMATIC HIGHLIGHTER =================
+    function highlightSchematic(group) {
+      const groups = document.querySelectorAll('.schem-group');
+      groups.forEach(g => {
+        if (group === 'all' || g.dataset.group === 'mcu' || g.dataset.group === group) {
+          g.style.opacity = '1';
+        } else {
+          g.style.opacity = '0.22';
+        }
+      });
+    }
+
+    // ================= 4. BOM CATALOG & PRICING CALCULATOR =================
+    const BOM_ITEMS = [
+      {
+        name: 'Arduino Mega 2560 R3 (ATmega2560)',
+        specs: '16MHz MCU, 54 Digital I/O, 4 Hardware UARTs, I2C, 6 External Interrupts',
+        pins: 'All System Pins',
+        price: 950,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><rect x="4" y="4" width="46" height="30" rx="3" fill="#0c4a6e" stroke="#38bdf8"/><rect x="20" y="12" width="14" height="14" fill="#0f172a" stroke="#94a3b8"/></svg>'
+      },
+      {
+        name: '20x4 Character LCD + I2C PCF8574 Module',
+        specs: 'HD44780 20 cols &times; 4 rows, 5V Blue/Green Backlight, I2C Addr 0x27',
+        pins: 'SDA (D20), SCL (D21)',
+        price: 280,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><rect x="3" y="5" width="48" height="28" rx="3" fill="#14532d" stroke="#22c55e"/><line x1="8" y1="13" x2="44" y2="13" stroke="#4ade80" stroke-width="2"/><line x1="8" y1="21" x2="36" y2="21" stroke="#4ade80" stroke-width="2"/></svg>'
+      },
+      {
+        name: 'Multi-Coin Acceptor (Programmable)',
+        specs: 'Accepts &#8369;1, &#8369;5, &#8369;10; Open-collector pulse output, 12V DC supply',
+        pins: 'D2 (INT0 Falling)',
+        price: 680,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><rect x="10" y="3" width="34" height="32" rx="3" fill="#1e293b" stroke="#06b6d4"/><rect x="24" y="8" width="6" height="18" fill="#090d16" stroke="#94a3b8"/></svg>'
+      },
+      {
+        name: 'Automatic Coin Hopper Dispenser (&#8369;5 &amp; &#8369;1)',
+        specs: '12V/24V DC Motor + Open-Collector NPN Optical Coin Sensor',
+        pins: 'D8/D9 (Relays), D10/D11 (Sensors)',
+        price: 1450,
+        qty: 2,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><polygon points="8,6 46,6 38,32 16,32" fill="#1e293b" stroke="#f59e0b"/><circle cx="27" cy="22" r="5" fill="#f59e0b"/></svg>'
+      },
+      {
+        name: '12V DC Water Solenoid Valve (1/2" NC)',
+        specs: 'Normally Closed brass/nylon food-grade solenoid valve, 12V 500mA',
+        pins: 'D25, D26, D27 (via Relays)',
+        price: 240,
+        qty: 3,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><rect x="6" y="16" width="42" height="12" rx="2" fill="#1e3a8a" stroke="#60a5fa"/><rect x="19" y="6" width="16" height="12" rx="2" fill="#3b82f6"/></svg>'
+      },
+      {
+        name: '6-Channel 5V Opto-Isolated Relay Module',
+        specs: 'Active-LOW trigger, 10A 250VAC/30VDC contacts, flyback diode protection',
+        pins: 'D25-D27, D35, D8, D9',
+        price: 260,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><rect x="4" y="7" width="46" height="24" rx="2" fill="#1e293b" stroke="#3b82f6"/><rect x="9" y="11" width="10" height="16" fill="#2563eb"/><rect x="22" y="11" width="10" height="16" fill="#2563eb"/><rect x="35" y="11" width="10" height="16" fill="#2563eb"/></svg>'
+      },
+      {
+        name: 'HC-SR04 Ultrasonic Distance Sensor',
+        specs: '40kHz acoustic rangefinder, 2cm–400cm range, &le; 4cm bottle presence check',
+        pins: 'D4 (TRIG), D5 (ECHO)',
+        price: 75,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><rect x="5" y="8" width="44" height="22" rx="3" fill="#0c4a6e" stroke="#38bdf8"/><circle cx="17" cy="19" r="7" fill="#0f172a" stroke="#cbd5e1"/><circle cx="37" cy="19" r="7" fill="#0f172a" stroke="#cbd5e1"/></svg>'
+      },
+      {
+        name: 'Capacitive / Proximity Sensor (NPN NO)',
+        specs: 'Detects plastic/non-metallic bottle body, Active-LOW output to MCU',
+        pins: 'D6 (PROX_PIN)',
+        price: 290,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><rect x="8" y="13" width="34" height="12" rx="2" fill="#475569" stroke="#cbd5e1"/><rect x="42" y="14" width="6" height="10" fill="#f59e0b"/></svg>'
+      },
+      {
+        name: 'MG995 / SG90 High-Torque Gate Servo',
+        specs: '180&deg; metal-gear PWM servo motor for bottle accept/reject flap',
+        pins: 'D44 (Timer 5 PWM)',
+        price: 220,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><rect x="10" y="10" width="28" height="20" rx="3" fill="#1e293b" stroke="#f59e0b"/><circle cx="32" cy="20" r="6" fill="#f59e0b"/></svg>'
+      },
+      {
+        name: 'Passive Piezo Buzzer + 100 &Omega; Resistor',
+        specs: '260Hz–2093Hz multi-tone audio feedback transducer (Timer 2 driven)',
+        pins: 'D7 (BUZZER_PIN)',
+        price: 35,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><circle cx="27" cy="19" r="13" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/><circle cx="27" cy="19" r="4" fill="#06b6d4"/></svg>'
+      },
+      {
+        name: '10 k&Omega; Metal-Film Pull-Up Resistors + Tactile Switches &amp; LEDs',
+        specs: '2&times; 10 k&Omega; (Hopper Pull-Ups), 7&times; Pushbuttons, 5&times; 5mm LEDs + 330 &Omega;',
+        pins: 'D10, D11, D22-24, D30-34, D40-43',
+        price: 140,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><line x1="6" y1="19" x2="16" y2="19" stroke="#f59e0b" stroke-width="2"/><rect x="16" y="14" width="22" height="10" rx="2" fill="#d97706"/><line x1="38" y1="19" x2="48" y2="19" stroke="#f59e0b" stroke-width="2"/></svg>'
+      },
+      {
+        name: '12V 5A Power Supply + 5V 3A Buck Converter',
+        specs: 'Dual regulated DC rails for valves/hoppers (12V) &amp; Mega/Servo (5V)',
+        pins: 'VIN / +5V / Common GND',
+        price: 480,
+        qty: 1,
+        svg: '<svg width="54" height="38" viewBox="0 0 54 38"><rect x="6" y="7" width="42" height="24" rx="3" fill="#1e293b" stroke="#ef4444"/><text x="27" y="23" fill="#fca5a5" font-family="monospace" font-size="9" text-anchor="middle">12V/5V</text></svg>'
+      }
+    ];
+
+    function renderBomTable() {
+      const tbody = document.getElementById('bomTableBody');
+      tbody.innerHTML = '';
+      let grandTotal = 0;
+
+      BOM_ITEMS.forEach((item, idx) => {
+        const subtotal = item.price * item.qty;
+        grandTotal += subtotal;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><div class="comp-thumb">${item.svg}</div></td>
+          <td><strong>${item.name}</strong></td>
+          <td style="color:var(--text-secondary); font-size:0.84rem;">${item.specs}</td>
+          <td><code>${item.pins}</code></td>
+          <td style="font-family:var(--font-mono);">&#8369;${item.price.toFixed(2)}</td>
+          <td><input type="number" min="0" max="20" value="${item.qty}" class="qty-input" onchange="updateBomQty(${idx}, this.value)" /></td>
+          <td style="font-family:var(--font-mono); color:var(--accent-emerald); font-weight:700;">&#8369;${subtotal.toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('bomGrandTotal').textContent = `\u20B1${grandTotal.toLocaleString('en-PH', { minimumFractionDigits: 2 })}`;
+    }
+
+    function updateBomQty(index, newQty) {
+      const val = Math.max(0, parseInt(newQty, 10) || 0);
+      BOM_ITEMS[index].qty = val;
+      renderBomTable();
+    }
+
+    function resetBomQuantities() {
+      const defaults = [1, 1, 1, 2, 3, 1, 1, 1, 1, 1, 1, 1];
+      BOM_ITEMS.forEach((item, i) => item.qty = defaults[i]);
+      renderBomTable();
+    }
+
+    // ================= 5. PINOUT SEARCH FILTER =================
+    function filterPinTable() {
+      const query = document.getElementById('pinSearchInput').value.toLowerCase();
+      const rows = document.querySelectorAll('#pinoutTable tbody tr');
+      rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(query) ? '' : 'none';
+      });
+    }
+
+    // ================= 6. FLOATING INPUT OSCILLOSCOPE LAB =================
+    let scopePullupEnabled = true;
+    let scopePhase = 0;
+
+    function setScopeMode(enabled) {
+      scopePullupEnabled = enabled;
+      document.getElementById('scopeMcuCoins').textContent = enabled ? '1 (Accurate)' : '7 (6 False EMI Counts!)';
+      document.getElementById('scopeMcuCoins').style.color = enabled ? 'var(--accent-emerald)' : 'var(--accent-rose)';
+    }
+
+    function drawScope() {
+      const canvas = document.getElementById('scopeCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.fillStyle = '#060b14';
+      ctx.fillRect(0, 0, w, h);
+
+      // Grid lines
+      ctx.strokeStyle = '#162033';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 36) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // Threshold band (1.5V - 3.0V)
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.12)';
+      ctx.fillRect(0, 82, w, 54);
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '11px monospace';
+      ctx.fillText('ATmega2560 Logic Threshold Uncertainty Band (1.5V - 3.0V)', 12, 112);
+
+      // +5V & 0V Labels
+      ctx.fillStyle = '#6ee7b7';
+      ctx.fillText('+5.0V (HIGH)', 12, 26);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText('0.0V (LOW)', 12, h - 12);
+
+      // Signal Waveform
+      ctx.beginPath();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = scopePullupEnabled ? '#10b981' : '#f43f5e';
+
+      for (let x = 0; x < w; x++) {
+        const t = (x + scopePhase) % w;
+        let y = 34; // +5V default
+
+        // Actual physical coin passing between t = 240 and t = 310
+        if (t >= 240 && t <= 310) {
+          y = h - 24; // Clean LOW pulse
+        } else if (!scopePullupEnabled) {
+          // Floating wire EMI crosstalk oscillation across threshold
+          const noise = Math.sin(t * 0.14) * 52 + Math.cos(t * 0.37) * 34;
+          y = 108 + noise;
+        }
+
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      scopePhase = (scopePhase + 1.5) % w;
+      requestAnimationFrame(drawScope);
+    }
+
+    // ================= 7. COPY & DOWNLOAD FIRMWARE =================
+    function copyFirmwareCode() {
+      const codeText = document.getElementById('arduinoCode').textContent;
+      navigator.clipboard.writeText(codeText).then(() => {
+        const btn = document.getElementById('copyCodeBtn');
+        btn.textContent = 'Copied to Clipboard!';
+        setTimeout(() => { btn.textContent = 'Copy Full Code'; }, 2000);
+      });
+    }
+
+    function downloadFirmwareCode() {
+      const codeText = document.getElementById('arduinoCode').textContent;
+      const blob = new Blob([codeText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'SmartWaterDespenserV1.5.ino';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderBomTable();
+      drawScope();
+    });
+  </script>
+</body>
+</html>
