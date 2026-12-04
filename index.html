@@ -767,6 +767,21 @@
     </div>
   </header>
 
+  <!-- ================= SCHOOL HEADER BANNER ================= -->
+  <div class="school-banner" style="background: linear-gradient(90deg, #0f172a, #1e293b, #0f172a); border-bottom: 1px solid var(--border-color); padding: 1rem 2rem;">
+    <div style="max-width: 1400px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem;">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQV7XGJejvLEQgrN74escP7VoKGvZQi25L7A5c3DyeXUyA3JID6pSbLXcF4&s=10" alt="Don Vicente Rama Memorial National Highs School Logo" style="width: 68px; height: 68px; object-fit: contain; border-radius: 50%; background: #ffffff; padding: 3px; border: 2px solid var(--accent-cyan); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);" />
+      <div>
+        <div style="font-size: 1.25rem; font-weight: 800; color: var(--text-primary); letter-spacing: 0.02em; line-height: 1.25;">
+          Don Vicente Rama Memorial National Highs School
+        </div>
+        <div style="font-size: 0.9rem; color: var(--accent-cyan); font-weight: 500; margin-top: 0.2rem;">
+          Macopa Street, Basak Pardo, Cebu City
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= HERO SECTION ================= -->
   <section class="hero">
     <div class="hero-inner">
@@ -1535,7 +1550,7 @@ const unsigned long COIN_TIMEOUT = 1500;
 
 // ================= KEYBOARD =================
 #define KEY1 40
-#define KEY2 41
+#define KEY2 45
 #define KEY3 42
 #define KEY4 43
 
@@ -1551,9 +1566,6 @@ const unsigned long COIN_TIMEOUT = 1500;
 #define LED_GREEN 33
 #define LED_RED   34
 
-// ================= BUZZER =================
-#define BUZZER_PIN 7
-
 // ================= RELAYS =================
 #define RELAY1 25
 #define RELAY2 26
@@ -1563,7 +1575,6 @@ const unsigned long COIN_TIMEOUT = 1500;
 #define RELAY_5PESO 8
 #define RELAY_1PESO 9
 
-// External 10k ohm pull-up resistors connected between each sensor pin and +5V
 #define SENSOR_5PESO 10
 #define SENSOR_1PESO 11
 
@@ -1577,49 +1588,28 @@ const unsigned long COIN_TIMEOUT = 1500;
 
 Servo gateServo;
 
-// ================= NON-BLOCKING PIEZO BUZZER SEQUENCER =================
-struct ToneStep {
-  unsigned int frequency; // 0 = silence / pause
-  unsigned long duration; // milliseconds
-};
-
-const int MAX_TONE_STEPS = 8;
-ToneStep buzzerQueue[MAX_TONE_STEPS];
-int buzzerTotalSteps = 0;
-int buzzerCurrentStep = 0;
-unsigned long buzzerStepStart = 0;
-bool buzzerPlaying = false;
-
-// ================= NON-BLOCKING STATE MACHINE =================
-enum SystemState {
-  STATE_IDLE_OR_COIN,
-  STATE_SELECT_AMOUNT,
-  STATE_SELECT_OUTLET,
-  STATE_WAIT_BOTTLE,
-  STATE_VERIFY_BOTTLE,
-  STATE_ACCEPT_GATE,
-  STATE_REJECT_GATE,
-  STATE_DISPENSING,
-  STATE_COMPLETE,
-  STATE_IDLE_TIMEOUT
-};
-
-SystemState currentState = STATE_IDLE_OR_COIN;
-
-// ================= TRANSACTION STATE =================
+// ================= STATE =================
 int insertedAmount = 0;
 int selectedValue = 0;
-int selectedButton = 0;
-bool keyboardSelected = false;
 
-// ================= RELAY TIMER STATE =================
-bool relayActive = false;
+bool keyboardSelected = false;
+bool waitingForObject = false;
+bool decisionDone = false;
+
+int selectedButton = 0;
+
+// ===== Relay timer state =====
+volatile bool relayActive = false;
 unsigned long relayStart = 0;
 unsigned long relayDuration = 0;
 
-// ================= HOPPER STATE =================
-bool hopperActive = false;
-bool hopperError = false;
+// ===== Hopper Startup ====
+unsigned long hopperStartTime = 0;
+unsigned long lastFiveCoinTime = 0;
+unsigned long lastOneCoinTime = 0;
+
+// ===== Hopper state =====
+volatile bool hopperActive = false;
 int fiveTarget = 0;
 int oneTarget = 0;
 int fiveCount = 0;
@@ -1628,21 +1618,12 @@ int oneCount = 0;
 bool lastFiveState = HIGH;
 bool lastOneState  = HIGH;
 
-// ================= NON-BLOCKING TIMERS =================
+// ===== Safety timers =====
 unsigned long hopperLastActivity = 0;
 const unsigned long HOPPER_TIMEOUT = 8000; // 8 sec safety cutoff if hopper jams/empties
 
 unsigned long lastUserActivity = 0;
 const unsigned long IDLE_TIMEOUT = 60000;  // 60 sec idle reset if user walks away
-
-unsigned long stateTimer = 0;
-unsigned long uiMessageTimer = 0;
-bool showingTempMessage = false;
-
-// Sub-step counters for non-blocking gate &amp; rejection sequences
-int gateStep = 0;
-int rejectFlashCount = 0;
-bool rejectFlashState = false;
 
 // ===================================================
 void setup() {
@@ -1675,9 +1656,6 @@ void setup() {
   pinMode(LED_GREEN, OUTPUT);
   pinMode(LED_RED, OUTPUT);
 
-  pinMode(BUZZER_PIN, OUTPUT);
-  noTone(BUZZER_PIN);
-
   pinMode(RELAY1, OUTPUT);
   pinMode(RELAY2, OUTPUT);
   pinMode(RELAY3, OUTPUT);
@@ -1686,9 +1664,8 @@ void setup() {
   pinMode(RELAY_5PESO, OUTPUT);
   pinMode(RELAY_1PESO, OUTPUT);
 
-  // Configured as INPUT because external 10k pull-up resistors hold lines HIGH
-  pinMode(SENSOR_5PESO, INPUT);
-  pinMode(SENSOR_1PESO, INPUT);
+  pinMode(SENSOR_5PESO, INPUT_PULLUP);
+  pinMode(SENSOR_1PESO, INPUT_PULLUP);
 
   digitalWrite(RELAY1, HIGH);
   digitalWrite(RELAY2, HIGH);
@@ -1704,16 +1681,11 @@ void setup() {
   gateServo.attach(SERVO_PIN);
   gateServo.write(90);
 
-  resetSystem(true);
+  resetSystem();
 }
 
 // ===================================================
 void loop() {
-
-  unsigned long now = millis();
-
-  // Always update the non-blocking piezo buzzer sequencer
-  updateBuzzer(now);
 
   // Safely copy volatile interrupt variables
   int currentPulses;
@@ -1723,28 +1695,21 @@ void loop() {
   currentLastPulse = lastPulseTime;
   interrupts();
 
-  // ===== MULTI-COIN ACCUMULATION (Allowed prior to bottle wait stage) =====
+  // ===== COIN FINISH (Allows multiple coins to accumulate) =====
   if (currentPulses &gt; 0 &amp;&amp;
-      (now - currentLastPulse &gt; COIN_TIMEOUT) &amp;&amp;
-      (currentState == STATE_IDLE_OR_COIN ||
-       currentState == STATE_SELECT_AMOUNT ||
-       currentState == STATE_SELECT_OUTLET)) {
+      millis() - currentLastPulse &gt; COIN_TIMEOUT &amp;&amp;
+      !waitingForObject &amp;&amp; !decisionDone) {
 
-    int addedCoins = 0;
     noInterrupts();
-    addedCoins = pulseCount;
+    insertedAmount += pulseCount;
     pulseCount = 0;
     interrupts();
 
-    insertedAmount += addedCoins;
-    lastUserActivity = now;
-    showingTempMessage = false;
+    keyboardSelected = false;
+    selectedValue = 0;
+    lastUserActivity = millis();
 
-    playCoinChime();
-
-    Serial.print("Coins Added: P");
-    Serial.print(addedCoins);
-    Serial.print(" | Total Inserted: P");
+    Serial.print("Total Coin Inserted: ");
     Serial.println(insertedAmount);
 
     digitalWrite(LED1, HIGH);
@@ -1754,7 +1719,6 @@ void loop() {
     if (insertedAmount == 1) {
       selectedValue = 1;
       keyboardSelected = true;
-      currentState = STATE_SELECT_OUTLET;
       Serial.println("1 peso -&gt; Skip keyboard");
 
       lcd.clear();
@@ -1767,12 +1731,6 @@ void loop() {
       lcd.setCursor(0, 3);
       lcd.print("Press BTN 1, 2, or 3");
     } else {
-      // If user inserts additional coins after an initial P1 auto-select,
-      // unlock the keypad so they can choose up to their new total.
-      keyboardSelected = false;
-      selectedValue = 0;
-      currentState = STATE_SELECT_AMOUNT;
-
       lcd.clear();
       lcd.setCursor(0, 0);
       lcd.print("Inserted: P");
@@ -1788,289 +1746,211 @@ void loop() {
     }
   }
 
-  // ===== CLEAR TEMPORARY KEYPAD WARNING MESSAGE NON-BLOCKINGLY =====
-  if (showingTempMessage &amp;&amp; currentState == STATE_SELECT_AMOUNT &amp;&amp; (now - uiMessageTimer &gt;= 800)) {
-    showingTempMessage = false;
-    lcd.setCursor(0, 3);
-    lcd.print("(Max: P");
-    lcd.print(insertedAmount &gt; 4 ? 4 : insertedAmount);
-    lcd.print(")            ");
+  // ===== KEYBOARD (Supports 2, 3, 4, and 5+ pesos) =====
+  if (insertedAmount &gt; 1 &amp;&amp; !keyboardSelected) {
+
+    if (digitalRead(KEY1) == LOW) selectKey(1);
+    if (digitalRead(KEY2) == LOW) selectKey(2);
+    if (digitalRead(KEY3) == LOW) selectKey(3);
+    if (digitalRead(KEY4) == LOW) selectKey(4);
+  }
+
+  // ===== BUTTON =====
+  if (insertedAmount &gt; 0 &amp;&amp; keyboardSelected &amp;&amp; !waitingForObject) {
+
+    if (digitalRead(BTN1) == LOW) selectButton(1);
+    if (digitalRead(BTN2) == LOW) selectButton(2);
+    if (digitalRead(BTN3) == LOW) selectButton(3);
   }
 
   // ===== IDLE TIMEOUT SAFEGUARD =====
-  if (insertedAmount &gt; 0 &amp;&amp;
-      (currentState == STATE_SELECT_AMOUNT ||
-       currentState == STATE_SELECT_OUTLET ||
-       currentState == STATE_WAIT_BOTTLE ||
-       currentState == STATE_VERIFY_BOTTLE) &amp;&amp;
-      (now - lastUserActivity &gt; IDLE_TIMEOUT)) {
-
+  if (insertedAmount &gt; 0 &amp;&amp; !decisionDone &amp;&amp; (millis() - lastUserActivity &gt; IDLE_TIMEOUT)) {
     Serial.println("Idle timeout reached. Resetting system...");
-    playTimeoutBeep();
-
     lcd.clear();
     lcd.setCursor(0, 1);
     lcd.print("   IDLE TIMEOUT!    ");
     lcd.setCursor(0, 2);
     lcd.print("  Resetting System  ");
-    stateTimer = now;
-    currentState = STATE_IDLE_TIMEOUT;
+    delay(2000);
+    resetSystem();
   }
 
-  // ===== MAIN NON-BLOCKING STATE MACHINE =====
-  switch (currentState) {
+  // ===== WAIT FOR OBJECT =====
+  if (waitingForObject &amp;&amp; !decisionDone) {
 
-    case STATE_IDLE_OR_COIN:
-      // Waiting for coin pulses handled above
-      break;
+    long distance = readUltrasonic();
 
-    case STATE_SELECT_AMOUNT:
-      if (digitalRead(KEY1) == LOW) selectKey(1);
-      else if (digitalRead(KEY2) == LOW) selectKey(2);
-      else if (digitalRead(KEY3) == LOW) selectKey(3);
-      else if (digitalRead(KEY4) == LOW) selectKey(4);
-      break;
+    if (distance &gt; 0 &amp;&amp; distance &lt;= DISTANCE_THRESHOLD) {
 
-    case STATE_SELECT_OUTLET:
-      if (digitalRead(BTN1) == LOW) selectButton(1);
-      else if (digitalRead(BTN2) == LOW) selectButton(2);
-      else if (digitalRead(BTN3) == LOW) selectButton(3);
-      break;
+      Serial.println("Object detected. Confirming 2 sec...");
+      lcd.setCursor(0, 2);
+      lcd.print("Object Detected!    ");
+      lcd.setCursor(0, 3);
+      lcd.print("Verifying bottle... ");
 
-    case STATE_WAIT_BOTTLE: {
-      long distance = readUltrasonic();
-      if (distance &gt; 0 &amp;&amp; distance &lt;= DISTANCE_THRESHOLD) {
-        Serial.println("Object detected. Confirming 2 sec...");
-        playDetectTick();
+      delay(2000);
 
-        lcd.setCursor(0, 2);
-        lcd.print("Object Detected!    ");
-        lcd.setCursor(0, 3);
-        lcd.print("Verifying bottle... ");
-        stateTimer = now;
-        lastUserActivity = now;
-        currentState = STATE_VERIFY_BOTTLE;
-      }
-      break;
-    }
-
-    case STATE_VERIFY_BOTTLE: {
-      // Continuously ensure bottle stays within threshold during 2-second verification
-      long distance = readUltrasonic();
+      distance = readUltrasonic();
       if (!(distance &gt; 0 &amp;&amp; distance &lt;= DISTANCE_THRESHOLD)) {
-        Serial.println("Bottle removed early.");
-        playErrorBeep();
-        showWaitBottleScreen();
-        currentState = STATE_WAIT_BOTTLE;
-        break;
-      }
-
-      if (now - stateTimer &gt;= 2000) {
-        bool proxDetected = (digitalRead(PROX_PIN) == LOW);
-        if (proxDetected) {
-          Serial.println("ACCEPTED");
-          startAcceptSequence();
-        } else {
-          Serial.println("REJECTED - Credit Preserved");
-          startRejectSequence();
-        }
-      }
-      break;
-    }
-
-    case STATE_ACCEPT_GATE:
-      // Non-blocking servo sequence: 180 (1s) -&gt; 0 (1s) -&gt; 90 -&gt; Start dispensing
-      if (gateStep == 0 &amp;&amp; (now - stateTimer &gt;= 1000)) {
-        gateServo.write(0);
-        stateTimer = now;
-        gateStep = 1;
-      } else if (gateStep == 1 &amp;&amp; (now - stateTimer &gt;= 1000)) {
-        gateServo.write(90);
-        digitalWrite(LED_GREEN, LOW);
-        beginWaterAndChange();
-      }
-      break;
-
-    case STATE_REJECT_GATE:
-      // Step 0: Flash LED_RED, REJECT_RELAY, and Piezo Buzzer 6 times (250ms ON / 250ms OFF)
-      if (gateStep == 0) {
-        if (now - stateTimer &gt;= 250) {
-          stateTimer = now;
-          rejectFlashState = !rejectFlashState;
-          if (rejectFlashState) {
-            digitalWrite(LED_RED, HIGH);
-            digitalWrite(REJECT_RELAY, LOW);
-            tone(BUZZER_PIN, 420);
-          } else {
-            digitalWrite(LED_RED, LOW);
-            digitalWrite(REJECT_RELAY, HIGH);
-            noTone(BUZZER_PIN);
-            rejectFlashCount++;
-            if (rejectFlashCount &gt;= 6) {
-              gateServo.write(0);
-              gateStep = 1;
-            }
-          }
-        }
-      }
-      // Step 1: Hold gate at 0 deg for 1000ms, then move to 180 deg
-      else if (gateStep == 1 &amp;&amp; (now - stateTimer &gt;= 1000)) {
-        gateServo.write(180);
-        stateTimer = now;
-        gateStep = 2;
-      }
-      // Step 2: Hold gate at 180 deg for 1000ms, return to 90 deg, and PRESERVE CREDIT
-      else if (gateStep == 2 &amp;&amp; (now - stateTimer &gt;= 1000)) {
-        gateServo.write(90);
-        lastUserActivity = now;
-        showWaitBottleScreen();
-        lcd.setCursor(0, 3);
-        lcd.print("Retry valid bottle! ");
-        currentState = STATE_WAIT_BOTTLE;
-      }
-      break;
-
-    case STATE_DISPENSING:
-      // 1. Water solenoid valve timer
-      if (relayActive &amp;&amp; (now - relayStart &gt;= relayDuration)) {
-        digitalWrite(RELAY1, HIGH);
-        digitalWrite(RELAY2, HIGH);
-        digitalWrite(RELAY3, HIGH);
-        relayActive = false;
-
-        playWaterDoneBeep();
-
         lcd.setCursor(0, 2);
-        lcd.print("Water Done!         ");
+        lcd.print("Place bottle &lt;= 4cm ");
+        lcd.setCursor(0, 3);
+        lcd.print("Waiting for bottle..");
+        return;
       }
 
-      // 2. Non-blocking coin hopper control
-      if (hopperActive) {
-        // 5-peso hopper
-        if (fiveCount &lt; fiveTarget) {
-          bool current = digitalRead(SENSOR_5PESO);
-          if (lastFiveState == HIGH &amp;&amp; current == LOW) {
+      bool proxDetected = (digitalRead(PROX_PIN) == LOW);
+
+      if (proxDetected) {
+        Serial.println("ACCEPTED");
+        acceptSequence();
+        decisionDone = true;
+      } else {
+        // Keeps user credit on bottle rejection
+        Serial.println("REJECTED");
+        rejectSequence();
+        lastUserActivity = millis();
+
+        lcd.clear();
+        lcd.setCursor(0, 0);
+        lcd.print("Outlet ");
+        lcd.print(selectedButton);
+        lcd.print(" | Amt: P");
+        lcd.print(selectedValue);
+        lcd.setCursor(0, 1);
+        lcd.print("Change: P");
+        lcd.print(insertedAmount - selectedValue);
+        lcd.setCursor(0, 2);
+        lcd.print("Place bottle &lt;= 4cm ");
+        lcd.setCursor(0, 3);
+        lcd.print("Try valid plastic...");
+      }
+    }
+  }
+
+  // ===== RELAY TIMER =====
+  if (relayActive &amp;&amp; millis() - relayStart &gt;= relayDuration) {
+    digitalWrite(RELAY1, HIGH);
+    digitalWrite(RELAY2, HIGH);
+    digitalWrite(RELAY3, HIGH);
+    relayActive = false;
+
+    lcd.setCursor(0, 2);
+    lcd.print("Water Done!         ");
+  }
+
+  // ===== HOPPER CONTROL (WITH STARTUP BLANKING &amp; DEBOUNCE) =====
+  if (hopperActive) {
+
+    // Turn on needed relays immediately
+    if (fiveCount &lt; fiveTarget) digitalWrite(RELAY_5PESO, LOW);
+    if (oneCount &lt; oneTarget)   digitalWrite(RELAY_1PESO, LOW);
+
+    // Ignore sensor noise for the first 150ms after motor starts
+    if (millis() - hopperStartTime &gt; 150) {
+
+      // 5 peso hopper
+      if (fiveCount &lt; fiveTarget) {
+        bool current = digitalRead(SENSOR_5PESO);
+
+        if (lastFiveState == HIGH &amp;&amp; current == LOW &amp;&amp; (millis() - lastFiveCoinTime &gt; 80)) {
+          delay(10); // Confirm it's a real coin blocking the beam, not a 1us spike
+          if (digitalRead(SENSOR_5PESO) == LOW) {
             fiveCount++;
-            hopperLastActivity = now;
+            lastFiveCoinTime = millis();
+            hopperLastActivity = millis();
             Serial.print("5 peso count: ");
             Serial.println(fiveCount);
           }
-          lastFiveState = current;
-
-          if (fiveCount &gt;= fiveTarget) {
-            digitalWrite(RELAY_5PESO, HIGH);
-          } else {
-            digitalWrite(RELAY_5PESO, LOW);
-          }
         }
 
-        // 1-peso hopper
-        if (oneCount &lt; oneTarget) {
-          bool current = digitalRead(SENSOR_1PESO);
-          if (lastOneState == HIGH &amp;&amp; current == LOW) {
+        lastFiveState = current;
+
+        if (fiveCount &gt;= fiveTarget) {
+          digitalWrite(RELAY_5PESO, HIGH);
+        }
+      }
+
+      // 1 peso hopper
+      if (oneCount &lt; oneTarget) {
+        bool current = digitalRead(SENSOR_1PESO);
+
+        if (lastOneState == HIGH &amp;&amp; current == LOW &amp;&amp; (millis() - lastOneCoinTime &gt; 80)) {
+          delay(10); // Confirm it's a real coin blocking the beam, not a 1us spike
+          if (digitalRead(SENSOR_1PESO) == LOW) {
             oneCount++;
-            hopperLastActivity = now;
+            lastOneCoinTime = millis();
+            hopperLastActivity = millis();
             Serial.print("1 peso count: ");
             Serial.println(oneCount);
           }
-          lastOneState = current;
-
-          if (oneCount &gt;= oneTarget) {
-            digitalWrite(RELAY_1PESO, HIGH);
-          } else {
-            digitalWrite(RELAY_1PESO, LOW);
-          }
         }
 
-        // Check normal hopper completion
-        if (fiveCount &gt;= fiveTarget &amp;&amp; oneCount &gt;= oneTarget) {
-          hopperActive = false;
-          digitalWrite(RELAY_5PESO, HIGH);
+        lastOneState = current;
+
+        if (oneCount &gt;= oneTarget) {
           digitalWrite(RELAY_1PESO, HIGH);
-
-          lcd.setCursor(0, 3);
-          lcd.print("Change Complete!    ");
-        }
-        // Safety timeout protection if hopper is empty or jammed
-        else if (now - hopperLastActivity &gt; HOPPER_TIMEOUT) {
-          Serial.println("ERROR: Hopper timeout (empty or jammed). Stopping hoppers.");
-          hopperActive = false;
-          hopperError = true;
-          digitalWrite(RELAY_5PESO, HIGH);
-          digitalWrite(RELAY_1PESO, HIGH);
-
-          playHopperAlarm();
-
-          lcd.setCursor(0, 3);
-          lcd.print("HOPPER ERR! Call Op.");
         }
       }
+    }
 
-      // 3. Transition to completion once both water and change have finished
-      if (!relayActive &amp;&amp; !hopperActive) {
-        stateTimer = now;
-        currentState = STATE_COMPLETE;
+    // Normal completion
+    if (fiveCount &gt;= fiveTarget &amp;&amp; oneCount &gt;= oneTarget) {
+      hopperActive = false;
+      digitalWrite(RELAY_5PESO, HIGH);
+      digitalWrite(RELAY_1PESO, HIGH);
 
-        lcd.clear();
-        if (hopperError) {
-          playHopperAlarm();
-          lcd.setCursor(0, 0);
-          lcd.print("   HOPPER ERROR!    ");
-          lcd.setCursor(0, 1);
-          lcd.print("Empty or Jammed Coin");
-          lcd.setCursor(0, 2);
-          lcd.print("Please contact staff");
-          lcd.setCursor(0, 3);
-          lcd.print("for unpaid change.  ");
-        } else {
-          playThankYouMelody();
-          lcd.setCursor(0, 1);
-          lcd.print("   THANK YOU FOR    ");
-          lcd.setCursor(0, 2);
-          lcd.print("  USING OUR SYSTEM  ");
-        }
-      }
-      break;
+      lcd.setCursor(0, 3);
+      lcd.print("Change Complete!    ");
+      delay(1000);
+    }
+    // Safety timeout protection if hopper is empty or jammed
+    else if (millis() - hopperLastActivity &gt; HOPPER_TIMEOUT) {
+      Serial.println("ERROR: Hopper timeout (empty or jammed). Stopping hoppers.");
+      hopperActive = false;
+      digitalWrite(RELAY_5PESO, HIGH);
+      digitalWrite(RELAY_1PESO, HIGH);
 
-    case STATE_COMPLETE:
-      if (now - stateTimer &gt;= (hopperError ? 3500 : 1500)) {
-        resetSystem(false);
-      }
-      break;
+      lcd.clear();
+      lcd.setCursor(0, 1);
+      lcd.print("   HOPPER ERROR!    ");
+      lcd.setCursor(0, 2);
+      lcd.print("Empty or Jammed Coin");
+      delay(2500);
+    }
+  }
 
-    case STATE_IDLE_TIMEOUT:
-      if (now - stateTimer &gt;= 2000) {
-        resetSystem(false);
-      }
-      break;
+  // ===== FINAL RESET CONDITION =====
+  if (!relayActive &amp;&amp; !hopperActive &amp;&amp; decisionDone) {
+    lcd.clear();
+    lcd.setCursor(0, 1);
+    lcd.print("   THANK YOU FOR    ");
+    lcd.setCursor(0, 2);
+    lcd.print("  USING OUR SYSTEM  ");
+    delay(1500);
+    resetSystem();
   }
 }
 
 // ===================================================
 void selectKey(int val) {
-  unsigned long now = millis();
-
   if (val &gt; insertedAmount) {
-    if (!showingTempMessage) {
-      Serial.print("Insufficient balance for value: ");
-      Serial.println(val);
-      playErrorBeep();
-      lcd.setCursor(0, 3);
-      lcd.print("Insufficient funds! ");
-    }
-    showingTempMessage = true;
-    uiMessageTimer = now;
-    lastUserActivity = now;
+    Serial.print("Insufficient balance for value: ");
+    Serial.println(val);
+
+    lcd.setCursor(0, 3);
+    lcd.print("Insufficient funds! ");
+    delay(800);
+    lcd.setCursor(0, 3);
+    lcd.print("(Max: P");
+    lcd.print(insertedAmount &gt; 4 ? 4 : insertedAmount);
+    lcd.print(")            ");
     return;
   }
 
-  playKeyBeep();
-
-  showingTempMessage = false;
   keyboardSelected = true;
   selectedValue = val;
-  lastUserActivity = now;
-  currentState = STATE_SELECT_OUTLET;
+  lastUserActivity = millis();
 
   Serial.print("Keyboard Selected: ");
   Serial.println(val);
@@ -2088,15 +1968,16 @@ void selectKey(int val) {
   lcd.print("Choose Water Outlet:");
   lcd.setCursor(0, 3);
   lcd.print("Press BTN 1, 2, or 3");
+
+  delay(300);
 }
 
 // ===================================================
 void selectButton(int btn) {
-  playKeyBeep();
 
   selectedButton = btn;
+  waitingForObject = true;
   lastUserActivity = millis();
-  currentState = STATE_WAIT_BOTTLE;
 
   digitalWrite(LED1, LOW);
   digitalWrite(LED2, LOW);
@@ -2107,15 +1988,11 @@ void selectButton(int btn) {
   if (btn == 3) digitalWrite(LED3, HIGH);
 
   Serial.println("Waiting for object...");
-  showWaitBottleScreen();
-}
 
-// ===================================================
-void showWaitBottleScreen() {
   lcd.clear();
   lcd.setCursor(0, 0);
   lcd.print("Outlet ");
-  lcd.print(selectedButton);
+  lcd.print(btn);
   lcd.print(" | Amt: P");
   lcd.print(selectedValue);
   lcd.setCursor(0, 1);
@@ -2128,8 +2005,7 @@ void showWaitBottleScreen() {
 }
 
 // ===================================================
-void startAcceptSequence() {
-  playAcceptMelody();
+void acceptSequence() {
 
   lcd.clear();
   lcd.setCursor(0, 0);
@@ -2138,20 +2014,18 @@ void startAcceptSequence() {
   lcd.print("Opening Gate...     ");
 
   digitalWrite(LED_GREEN, HIGH);
+
   gateServo.write(180);
+  delay(1000);
+  gateServo.write(0);
+  delay(1000);
+  gateServo.write(90);
 
-  gateStep = 0;
-  stateTimer = millis();
-  currentState = STATE_ACCEPT_GATE;
-}
-
-// ===================================================
-void beginWaterAndChange() {
-  unsigned long now = millis();
+  digitalWrite(LED_GREEN, LOW);
 
   // Start selected relay timer
   relayDuration = 3000UL * selectedValue;
-  relayStart = now;
+  relayStart = millis();
   relayActive = true;
 
   if (selectedButton == 1) digitalWrite(RELAY1, LOW);
@@ -2166,17 +2040,15 @@ void beginWaterAndChange() {
 
   fiveCount = 0;
   oneCount  = 0;
-  hopperError = false;
 
   lastFiveState = digitalRead(SENSOR_5PESO);
   lastOneState  = digitalRead(SENSOR_1PESO);
 
   hopperActive = (change &gt; 0);
   if (hopperActive) {
-    hopperLastActivity = now;
+    hopperStartTime = millis();
+    hopperLastActivity = millis();
   }
-
-  currentState = STATE_DISPENSING;
 
   lcd.clear();
   lcd.setCursor(0, 0);
@@ -2205,9 +2077,7 @@ void beginWaterAndChange() {
 }
 
 // ===================================================
-void startRejectSequence() {
-  // Stop any queued melody so the rejection alarm runs cleanly in sync with LED_RED
-  stopBuzzer();
+void rejectSequence() {
 
   lcd.clear();
   lcd.setCursor(0, 0);
@@ -2215,24 +2085,27 @@ void startRejectSequence() {
   lcd.setCursor(0, 1);
   lcd.print("Invalid Material    ");
   lcd.setCursor(0, 2);
-  lcd.print("Credit Saved: P");
-  lcd.print(insertedAmount);
-  lcd.setCursor(0, 3);
   lcd.print("Returning Gate...   ");
 
-  digitalWrite(LED_RED, HIGH);
-  digitalWrite(REJECT_RELAY, LOW);
-  tone(BUZZER_PIN, 420);
+  for (int i = 0; i &lt; 6; i++) {
+    digitalWrite(LED_RED, HIGH);
+    digitalWrite(REJECT_RELAY, LOW);
+    delay(250);
+    digitalWrite(LED_RED, LOW);
+    digitalWrite(REJECT_RELAY, HIGH);
+    delay(250);
+  }
 
-  rejectFlashCount = 0;
-  rejectFlashState = true;
-  gateStep = 0;
-  stateTimer = millis();
-  currentState = STATE_REJECT_GATE;
+  gateServo.write(0);
+  delay(1000);
+  gateServo.write(180);
+  delay(1000);
+  gateServo.write(90);
 }
 
 // ===================================================
 long readUltrasonic() {
+
   digitalWrite(TRIG_PIN, LOW);
   delayMicroseconds(2);
 
@@ -2248,26 +2121,21 @@ long readUltrasonic() {
 }
 
 // ===================================================
-void resetSystem(bool playBootSound) {
+void resetSystem() {
+
   noInterrupts();
   pulseCount = 0;
   interrupts();
 
   insertedAmount = 0;
   selectedValue = 0;
-  selectedButton = 0;
   keyboardSelected = false;
+  waitingForObject = false;
+  decisionDone = false;
+  selectedButton = 0;
 
   relayActive = false;
   hopperActive = false;
-  hopperError = false;
-  showingTempMessage = false;
-
-  gateStep = 0;
-  rejectFlashCount = 0;
-  rejectFlashState = false;
-
-  currentState = STATE_IDLE_OR_COIN;
 
   digitalWrite(LED1, LOW);
   digitalWrite(LED2, LOW);
@@ -2282,10 +2150,6 @@ void resetSystem(bool playBootSound) {
   digitalWrite(RELAY_5PESO, HIGH);
   digitalWrite(RELAY_1PESO, HIGH);
 
-  if (playBootSound) {
-    playBootMelody();
-  }
-
   Serial.println("Waiting for coin...");
 
   lcd.clear();
@@ -2294,162 +2158,21 @@ void resetSystem(bool playBootSound) {
   lcd.setCursor(0, 1);
   lcd.print("Please insert coin  ");
   lcd.setCursor(0, 2);
-  lcd.print("P1=3s P2=6s P3=9s 4=12");
+  lcd.print("P1=3s | P2=6s | P3=9s");
   lcd.setCursor(0, 3);
   lcd.print("Status: READY       ");
 }
 
 // ===================================================
+// Added 25ms debounce &amp; relay/hopper EMI shield
 void onPulse() {
-  pulseCount++;
-  lastPulseTime = millis();
-}
+  if (relayActive || hopperActive) return;
 
-// ===================================================
-// NON-BLOCKING PIEZO BUZZER ENGINE &amp; SOUND PROFILES
-// ===================================================
-void startBuzzerSequence(const ToneStep* steps, int count) {
-  if (count &lt;= 0) return;
-  if (count &gt; MAX_TONE_STEPS) count = MAX_TONE_STEPS;
-
-  for (int i = 0; i &lt; count; i++) {
-    buzzerQueue[i] = steps[i];
+  unsigned long now = millis();
+  if (now - lastPulseTime &gt; 25) {
+    pulseCount++;
+    lastPulseTime = now;
   }
-
-  buzzerTotalSteps = count;
-  buzzerCurrentStep = 0;
-  buzzerStepStart = millis();
-  buzzerPlaying = true;
-
-  if (buzzerQueue[0].frequency &gt; 0) {
-    tone(BUZZER_PIN, buzzerQueue[0].frequency);
-  } else {
-    noTone(BUZZER_PIN);
-  }
-}
-
-void stopBuzzer() {
-  buzzerPlaying = false;
-  buzzerTotalSteps = 0;
-  buzzerCurrentStep = 0;
-  noTone(BUZZER_PIN);
-}
-
-void updateBuzzer(unsigned long now) {
-  if (!buzzerPlaying) return;
-
-  if (now - buzzerStepStart &gt;= buzzerQueue[buzzerCurrentStep].duration) {
-    buzzerCurrentStep++;
-    if (buzzerCurrentStep &gt;= buzzerTotalSteps) {
-      stopBuzzer();
-    } else {
-      buzzerStepStart = now;
-      if (buzzerQueue[buzzerCurrentStep].frequency &gt; 0) {
-        tone(BUZZER_PIN, buzzerQueue[buzzerCurrentStep].frequency);
-      } else {
-        noTone(BUZZER_PIN);
-      }
-    }
-  }
-}
-
-void playBootMelody() {
-  const ToneStep seq[] = {
-    {523, 90},  // C5
-    {0,   30},
-    {659, 90},  // E5
-    {0,   30},
-    {784, 140}  // G5
-  };
-  startBuzzerSequence(seq, 5);
-}
-
-void playCoinChime() {
-  const ToneStep seq[] = {
-    {1319, 70}, // E6
-    {0,    40},
-    {1760, 110} // A6
-  };
-  startBuzzerSequence(seq, 3);
-}
-
-void playKeyBeep() {
-  const ToneStep seq[] = {
-    {1400, 65}
-  };
-  startBuzzerSequence(seq, 1);
-}
-
-void playDetectTick() {
-  const ToneStep seq[] = {
-    {1050, 50}
-  };
-  startBuzzerSequence(seq, 1);
-}
-
-void playErrorBeep() {
-  const ToneStep seq[] = {
-    {310, 110},
-    {0,   60},
-    {260, 140}
-  };
-  startBuzzerSequence(seq, 3);
-}
-
-void playAcceptMelody() {
-  const ToneStep seq[] = {
-    {1047, 80},  // C6
-    {0,    25},
-    {1319, 80},  // E6
-    {0,    25},
-    {1568, 150}  // G6
-  };
-  startBuzzerSequence(seq, 5);
-}
-
-void playWaterDoneBeep() {
-  const ToneStep seq[] = {
-    {1319, 90},  // E6
-    {0,    40},
-    {1047, 130}  // C6
-  };
-  startBuzzerSequence(seq, 3);
-}
-
-void playHopperAlarm() {
-  const ToneStep seq[] = {
-    {950, 150},
-    {450, 150},
-    {950, 150},
-    {450, 150},
-    {950, 150},
-    {450, 200}
-  };
-  startBuzzerSequence(seq, 6);
-}
-
-void playThankYouMelody() {
-  const ToneStep seq[] = {
-    {1047, 80},  // C6
-    {0,    25},
-    {1319, 80},  // E6
-    {0,    25},
-    {1568, 80},  // G6
-    {0,    25},
-    {2093, 180}  // C7
-  };
-  startBuzzerSequence(seq, 7);
-}
-
-void playTimeoutBeep() {
-  const ToneStep seq[] = {
-    {880, 120},  // A5
-    {0,   40},
-    {659, 120},  // E5
-    {0,   40},
-    {440, 200}   // A4
-  };
-  startBuzzerSequence(seq, 5);
 }</pre>
       </div>
     </section>
